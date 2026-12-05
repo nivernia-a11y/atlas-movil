@@ -60,9 +60,17 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 .barra .chip[data-k=e200][aria-pressed=true]{color:var(--pink);border-color:var(--pink);box-shadow:none}
 #ir{margin-left:auto}
 .barra .chip[data-k=pools][aria-pressed=true]{color:var(--orange);border-color:var(--orange);box-shadow:none}
+.barra .chip[data-k=pat][aria-pressed=true]{color:#ffd166;border-color:#ffd166;box-shadow:none}
 #poolsTxt{position:absolute;left:8px;top:var(--ley,48px);z-index:3;pointer-events:none;font-size:11.5px;color:var(--orange);
   background:rgba(5,8,13,.72);padding:3px 7px;border-radius:6px;display:none;font-variant-numeric:tabular-nums;max-width:calc(100% - 90px)}
 #poolsTxt.on{display:block}
+#patTxt{position:absolute;left:8px;top:calc(var(--ley,48px) + var(--pools,0px));z-index:3;pointer-events:none;font-size:11.5px;color:#ffd166;
+  background:rgba(5,8,13,.72);padding:3px 7px;border-radius:6px;display:none;max-width:calc(100% - 90px);line-height:1.4}
+#patTxt.on{display:block}
+#zoom{position:absolute;right:66px;top:38%;z-index:4;display:flex;flex-direction:column;gap:6px}
+.zb{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(10,17,27,.88);color:var(--cyan);
+  font:600 20px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.zb:active{background:#0f2a30}.zb:focus-visible{outline:2px solid var(--orange)}
 #instalar{min-height:32px;font-size:13px;padding:0 10px;border-color:var(--cyan);color:var(--cyan)}
 #hoja{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
 #hoja.on{display:flex}
@@ -94,15 +102,22 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <div id="graf"></div>
     <div id="leyenda"></div>
     <div id="poolsTxt"></div>
+    <div id="patTxt"></div>
+    <div id="zoom" aria-label="Zoom del precio">
+      <button class="zb" data-z="in" aria-label="Acercar precio">+</button>
+      <button class="zb" data-z="out" aria-label="Alejar precio">−</button>
+      <button class="zb" data-z="auto" aria-label="Ajuste automático">A</button>
+    </div>
     <div id="aviso"><div id="avisoTxt">No se pudo conectar con Binance.</div><button class="chip" id="reintentar">Reintentar</button></div>
   </div>
   <div class="barra" id="ind">
+    <button class="chip" data-k="pat">Patrones</button>
+    <button class="chip" data-k="pools">Pools</button>
     <button class="chip" data-k="vol">Volumen</button>
     <button class="chip" data-k="e20">EMA 20</button>
     <button class="chip" data-k="e50">EMA 50</button>
     <button class="chip" data-k="e200">EMA 200</button>
     <button class="chip" data-k="rsi">RSI 14</button>
-    <button class="chip" data-k="pools">Pools</button>
     <button class="chip" id="ir" data-k="ir" aria-pressed="false">Ir al final</button>
   </div>
 </div>
@@ -113,6 +128,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   <button class="chip" id="hojaOk">Entendido</button>
 </div></div>
 <script src="lw-5.2.1.js"></script>
+<script src="patrones.js?v=3"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -123,18 +139,26 @@ const MONEDAS = [
   {s:'LINKUSDT',t:'LINK',n:'Chainlink',dec:3},
   {s:'XRPUSDT', t:'XRP', n:'XRP', dec:4},
   {s:'SOLUSDT', t:'SOL', n:'Solana', dec:2},
+  // Como en Atlas: perpetuos de Binance Futures. XAU sigue al oro; SPY al ETF del S&P 500 (≈ índice / 10).
+  {s:'XAUUSDT', t:'ORO', n:'Oro (XAUUSDT perpetuo)', dec:2, fut:true},
+  {s:'SPYUSDT', t:'S&P 500', n:'S&P 500 (SPYUSDT perpetuo, ≈ índice / 10)', dec:2, fut:true},
 ];
+// Rutas de datos según el mercado: spot (con espejo de respaldo) o futuros.
+const API = m => m.fut
+  ? {bases:['https://fapi.binance.com'], k:'/fapi/v1/klines', t:'/fapi/v1/ticker/24hr', ws:['wss://fstream.binance.com/market']}
+  : {bases:REST, k:'/api/v3/klines', t:'/api/v3/ticker/24hr', ws:WS};
 // Temporalidades: etiqueta en español → intervalo de Binance y su duración en ms.
 const TFS = [['5m','5m',3e5],['15m','15m',9e5],['30m','30m',18e5],['1h','1h',36e5],['2h','2h',72e5],
   ['4h','4h',144e5],['1D','1d',864e5],['1S','1w',6048e5],['1M','1M',2592e6]];
 // Primero el espejo público de datos de Binance; si falla, la API principal.
 const REST = ['https://data-api.binance.vision','https://api.binance.com'];
 const WS = ['wss://data-stream.binance.vision','wss://stream.binance.com:443','wss://stream.binance.com:9443'];
+const REST0 = REST;
 const C = {bg:'#05080d',line:'#13202e',ink:'#d9e6f2',dim:'#7d8fa3',cyan:'#22e6d8',orange:'#ffb547',up:'#1fd18a',down:'#ff4d6a',pink:'#ff5ad1'};
 
 // Preferencias recordadas solo en este móvil.
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('atlasMovil') || '{}'); } catch { return {}; } })();
-const st = Object.assign({s:'BTCUSDT', tf:'1h', vol:true, e20:true, e50:true, e200:false, rsi:true, pools:false}, guardado);
+const st = Object.assign({s:'BTCUSDT', tf:'1h', vol:true, e20:true, e50:true, e200:false, rsi:true, pools:false, pat:false}, guardado);
 const guardar = () => { try { localStorage.setItem('atlasMovil', JSON.stringify(st)); } catch {} };
 
 const $ = id => document.getElementById(id);
@@ -173,7 +197,7 @@ const chart = LW.createChart($('graf'), {
     horzLine:{color:'rgba(34,230,216,.45)', labelBackgroundColor:'#0f2a30'}},
   localization: {locale:'es-ES', timeFormatter: t => (tfInfo()[2] >= 864e5 ? fechaDia : completa).format(new Date(t*1000))},
   handleScale: {axisPressedMouseMove:{time:true, price:true}, pinch:true, mouseWheel:true},
-  handleScroll: {vertTouchDrag:false, horzTouchDrag:true, pressedMouseMove:true, mouseWheel:true},
+  handleScroll: {vertTouchDrag:true, horzTouchDrag:true, pressedMouseMove:true, mouseWheel:true},
   kineticScroll: {touch:true, mouse:false},
 });
 
@@ -275,16 +299,16 @@ setInterval(() => {
 
 // --- Datos: REST con respaldo ---
 let restOk = 0;
-const pedir = async (ruta) => {
+const pedir = async (ruta, bases = API(moneda()).bases) => {
   let err;
-  for (let k = 0; k < REST.length; k++) {
-    const base = REST[(restOk + k) % REST.length];
+  for (let k = 0; k < bases.length; k++) {
+    const base = bases[(restOk + k) % bases.length];
     try {
       const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
       const r = await fetch(base + ruta, {signal:ctl.signal, cache:'no-store'});
       clearTimeout(to);
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      restOk = (restOk + k) % REST.length;
+      if (bases === REST0) restOk = (restOk + k) % bases.length;
       return await r.json();
     } catch (e) { err = e; }
   }
@@ -300,11 +324,11 @@ const cargar = async () => {
   // Precios con formato español (punto de miles, coma decimal) y los decimales de cada moneda.
   const pf = {priceFormat:{type:'custom', minMove:1/10**m.dec, formatter: v => fmt(v, m.dec)}};
   [velas, ema20, ema50, ema200].forEach(x => x.applyOptions(pf));
-  $('nombre').textContent = `${m.n} / USDT · Binance spot · ${tfInfo()[0]}`;
+  $('nombre').textContent = m.fut ? `${m.n} · Binance Futures · ${tfInfo()[0]}` : `${m.n} / USDT · Binance spot · ${tfInfo()[0]}`;
   try {
     const [k, t] = await Promise.all([
-      pedir(`/api/v3/klines?symbol=${m.s}&interval=${st.tf}&limit=1000`),
-      pedir(`/api/v3/ticker/24hr?symbol=${m.s}`).catch(() => null)]);
+      pedir(`${API(m).k}?symbol=${m.s}&interval=${st.tf}&limit=1000`),
+      pedir(`${API(m).t}?symbol=${m.s}`).catch(() => null)]);
     if (mi !== gen) return;
     D = k.map(aVela); sinMas = k.length < 1000;
     t24 = t ? {o:+t.openPrice} : null;
@@ -312,6 +336,8 @@ const cargar = async () => {
     chart.timeScale().scrollToRealTime();
     conectar();
     if (st.pools) pools.activar(); else pools.apagar();
+    chart.priceScale('right').setAutoScale(true);
+    patrones.recalcular();
   } catch (e) {
     if (mi !== gen) return;
     estado('mal', 'Sin conexión');
@@ -326,7 +352,7 @@ chart.timeScale().subscribeVisibleLogicalRangeChange(async r => {
   if (!r || r.from > 40 || cargandoAntiguas || sinMas || !D.length || D.length >= 6000) return;
   cargandoAntiguas = true; const mi = gen, m = moneda();
   try {
-    const k = await pedir(`/api/v3/klines?symbol=${m.s}&interval=${st.tf}&limit=1000&endTime=${D[0].time*1000 - 1}`);
+    const k = await pedir(`${API(m).k}?symbol=${m.s}&interval=${st.tf}&limit=1000&endTime=${D[0].time*1000 - 1}`);
     if (mi !== gen) return;
     if (k.length < 1000) sinMas = true;
     if (k.length) { D = k.map(aVela).filter(v => v.time < D[0].time).concat(D); pintar(true); visibles(); if (st.pools) pools.recalcular(); }
@@ -338,8 +364,8 @@ let ws = null, wsIdx = 0, ultimoMsg = 0, reintento = null;
 const estado = (cls, txt) => { $('estado').className = cls; $('estado').querySelector('span').textContent = txt; };
 const cerrar = () => { if (ws) { ws.onclose = ws.onmessage = ws.onerror = null; try { ws.close(); } catch {} ws = null; } clearTimeout(reintento); };
 const conectar = () => {
-  cerrar(); const mi = gen, m = moneda().s.toLowerCase();
-  const url = `${WS[wsIdx % WS.length]}/stream?streams=${m}@kline_${st.tf}/${m}@miniTicker`;
+  cerrar(); const mi = gen, m = moneda().s.toLowerCase(), wsl = API(moneda()).ws;
+  const url = `${wsl[wsIdx % wsl.length]}/stream?streams=${m}@kline_${st.tf}/${m}@miniTicker`;
   try { ws = new WebSocket(url); } catch { wsIdx++; reintento = setTimeout(conectar, 2000); return; }
   let abierto = false;
   ws.onopen = () => { abierto = true; ultimoMsg = Date.now(); estado('vivo', 'En directo'); };
@@ -351,7 +377,7 @@ const conectar = () => {
       const k = d.k, v = {time:k.t/1000, open:+k.o, high:+k.h, low:+k.l, close:+k.c, volume:+k.v, vtb:+k.V};
       const last = D[D.length-1];
       if (last && v.time === last.time) { D[D.length-1] = v; pintar(false); }
-      else if (!last || v.time > last.time) { D.push(v); pintar(false); if (st.pools) pools.recalcular(); }
+      else if (!last || v.time > last.time) { D.push(v); pintar(false); if (st.pools) pools.recalcular(); patrones.recalcular(); }
     } else if (d.e === '24hrMiniTicker') { t24 = {o:+d.o}; cabecera(); }
   };
   ws.onerror = () => {};
@@ -485,6 +511,7 @@ const pools = (() => {
   } }) };
   velas.attachPrimitive(prim);
   const texto = () => { const m = moneda();
+    requestAnimationFrame(() => document.documentElement.style.setProperty('--pools', st.pools ? ($('poolsTxt').offsetHeight + 6) + 'px' : '0px'));
     $('poolsTxt').textContent = !R ? 'Pools: calculando…' :
       `Pools (estimación, no órdenes reales) · ↑ ${R.picoA ? fmt(R.picoA, m.dec) : '—'} · ↓ ${R.picoB ? fmt(R.picoB, m.dec) : '—'}`; };
   const recalcular = () => { clearTimeout(timer); timer = setTimeout(() => {
@@ -497,7 +524,7 @@ const pools = (() => {
     cargandoAntiguas = true;
     try { while (st.pools && mi === gen && !sinMas && D.length < PCFG.max + 1) {
       $('poolsTxt').textContent = `Pools: cargando historia (${D.length} velas)…`;
-      try { const k = await pedir(`/api/v3/klines?symbol=${m.s}&interval=${st.tf}&limit=1000&endTime=${D[0].time*1000 - 1}`);
+      try { const k = await pedir(`${API(m).k}?symbol=${m.s}&interval=${st.tf}&limit=1000&endTime=${D[0].time*1000 - 1}`);
         if (mi !== gen) return; if (k.length < 1000) sinMas = true; if (!k.length) break;
         D = k.map(aVela).filter(v => v.time < D[0].time).concat(D); pintar(true); visibles(); } catch { break; } } }
     finally { cargandoAntiguas = false; } };
@@ -506,8 +533,69 @@ const pools = (() => {
     activar: async () => { R = null; $('poolsTxt').classList.add('on'); texto();
       const wP = Math.min(110, Math.round($('graf').clientWidth*0.28));  // hueco a la derecha para el perfil
       chart.timeScale().applyOptions({barSpacing: 3.5, rightOffset: Math.ceil((wP + 12)/3.5)}); await historia(); if (st.pools) recalcular(); },
-    apagar: () => { R = null; $('poolsTxt').classList.remove('on'); chart.timeScale().applyOptions({rightOffset: 6}); if (prim.req) prim.req(); },
+    apagar: () => { R = null; $('poolsTxt').classList.remove('on'); document.documentElement.style.setProperty('--pools', '0px'); chart.timeScale().applyOptions({rightOffset: 6}); if (prim.req) prim.req(); },
   };
+})();
+
+
+// ============================================================================
+// PATRONES (figuras gráficas) — mismo detector que Atlas (apps/patterns), en patrones.js.
+// Solo velas cerradas. Se dibujan como mucho 3 figuras vivas (rotas primero, luego por calidad).
+// Contexto, no señal: ninguna figura está validada como regla de entrada.
+// ============================================================================
+const patrones = (() => {
+  let R = null, off = 0, timer = null;
+  const DIRC = {alcista: C.up, bajista: C.down, neutral: '#ffd166'}, FLE = {alcista: '▲', bajista: '▼', neutral: '◆'};
+  const vivas = () => !R ? [] : R.patterns.filter(p => p.status === 'formando' || p.status === 'confirmado')
+    .sort((a, b) => (a.status === 'confirmado' ? 0 : 1) - (b.status === 'confirmado' ? 0 : 1) || b.quality - a.quality).slice(0, 3);
+  const prim = { attached(p) { this.req = p.requestUpdate; }, detached() {}, updateAllViews() {}, paneViews() { return [vista]; } };
+  const vista = { zOrder: () => 'top', renderer: () => ({ draw(target) {
+    if (!R || !st.pat) return;
+    target.useBitmapCoordinateSpace(({context: ctx, mediaSize, horizontalPixelRatio: hr, verticalPixelRatio: vr}) => {
+      const ts = chart.timeScale(), iU = off + R.bars - 1, xN = ts.logicalToCoordinate(iU), xN1 = ts.logicalToCoordinate(iU - 1);
+      if (xN == null || xN1 == null || !(xN - xN1 > 0)) return;
+      const paso = xN - xN1, X = i => xN + (off + i - iU)*paso, Y = p => velas.priceToCoordinate(p);
+      const m = moneda(), usados = [];
+      const hueco = y => { for (let k = 0; k < 12; k++) { const v = y + (k % 2 ? -1 : 1)*Math.ceil(k/2)*14;
+        if (v > 20 && !usados.some(u => Math.abs(u - v) < 14)) { usados.push(v); return v; } } return y; };
+      ctx.save(); ctx.font = `${Math.round(11*vr)}px "Segoe UI",system-ui,sans-serif`; ctx.lineWidth = 1.6*hr;
+      for (const p of vivas()) {
+        const col = DIRC[p.direction] || '#ffd166'; let lx = null, ly = null;
+        ctx.strokeStyle = col; ctx.setLineDash(p.status === 'formando' ? [6*hr, 4*hr] : []);
+        for (const l of p.lines) { const x1 = X(l.i1), x2 = X(l.i2), y1 = Y(l.p1), y2 = Y(l.p2); if (y1 == null || y2 == null) continue;
+          ctx.beginPath(); ctx.moveTo(x1*hr, y1*vr); ctx.lineTo(x2*hr, y2*vr); ctx.stroke(); if (lx === null || x2 > lx) { lx = x2; ly = y2; } }
+        if (p.target != null) { const y = Y(p.target), x = X(p.breakout != null ? p.breakout : p.end);
+          if (y != null) { ctx.setLineDash([2*hr, 3*hr]); ctx.beginPath(); ctx.moveTo(x*hr, y*vr); ctx.lineTo(Math.min(mediaSize.width, x + 110)*hr, y*vr); ctx.stroke();
+            ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText('objetivo ' + fmt(p.target, m.dec), Math.min(mediaSize.width - 110, x + 4)*hr, hueco(y - 3)*vr); } }
+        if (lx !== null) { ctx.fillStyle = col; ctx.textAlign = 'right';
+          ctx.fillText(`${FLE[p.direction] || '◆'} ${p.name}`, Math.min(mediaSize.width - 4, lx)*hr, hueco(ly - 6)*vr); }
+      }
+      ctx.restore();
+    });
+  } }) };
+  velas.attachPrimitive(prim);
+  const texto = () => {
+    const el = $('patTxt'); el.classList.toggle('on', !!st.pat); if (!st.pat) return;
+    if (!R) { el.textContent = 'Patrones: analizando…'; return; }
+    const v = vivas(), m = moneda();
+    const fig = v.length ? v.map(p => `${FLE[p.direction] || '◆'} ${p.name} · ${p.status_label.toLowerCase()}` +
+      (p.status === 'formando' && p.rompe_arriba != null && p.rompe_abajo != null ? ` (rompe ${fmt(p.rompe_arriba, m.dec)} / ${fmt(p.rompe_abajo, m.dec)})`
+       : p.status === 'formando' && p.rompe_abajo != null ? ` (rompe < ${fmt(p.rompe_abajo, m.dec)})`
+       : p.status === 'formando' && p.rompe_arriba != null ? ` (rompe > ${fmt(p.rompe_arriba, m.dec)})` : '')).join('\n')
+      : 'Sin figuras vivas en este gráfico.';
+    el.textContent = `${R.trend.text}\n${fig}${R.summary.aviso ? '\nOjo: ' + R.summary.aviso : ''}\nContexto, no señal.`;
+    el.style.whiteSpace = 'pre-line';
+  };
+  const recalcular = () => { clearTimeout(timer);
+    if (!st.pat) { R = null; texto(); if (prim.req) prim.req(); return; }
+    timer = setTimeout(() => {
+      const cerradas = D.slice(Math.max(0, D.length - 1 - 1000), D.length - 1);  // la última vela está abierta
+      off = D.length - 1 - cerradas.length;
+      try { R = cerradas.length >= 60 ? AtlasPatrones.analizar(cerradas) : null; } catch (e) { R = null; }
+      if (!R) { $('patTxt').textContent = 'Patrones: hacen falta al menos 60 velas cerradas.'; $('patTxt').classList.add('on'); }
+      else texto();
+      if (prim.req) prim.req(); }, 40); };
+  return {recalcular};
 })();
 
 // ============================================================================
@@ -540,8 +628,16 @@ $('ind').addEventListener('click', e => { const b = e.target.closest('[data-k]')
   if (b.id === 'ir') { chart.timeScale().scrollToRealTime(); return; }
   st[b.dataset.k] = !st[b.dataset.k]; guardar(); pintarBotones();
   if (b.dataset.k === 'pools') { st.pools ? pools.activar() : pools.apagar(); return; }
+  if (b.dataset.k === 'pat') { patrones.recalcular(); return; }
   visibles(); leyenda(null); });
 $('reintentar').addEventListener('click', () => cargar());
+// Zoom del precio (eje vertical). También se puede arrastrar el eje de precios arriba/abajo.
+$('zoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return;
+  const ps = chart.priceScale('right');
+  if (b.dataset.z === 'auto') { ps.setAutoScale(true); return; }
+  const r = ps.getVisibleRange(); if (!r) return;
+  const mid = (r.from + r.to)/2, half = (r.to - r.from)/2*(b.dataset.z === 'in' ? 0.75 : 1.33);
+  ps.setVisibleRange({from: mid - half, to: mid + half}); });
 
 pintarBotones();
 cargar();
