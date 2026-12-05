@@ -64,19 +64,23 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 #poolsTxt{position:absolute;left:8px;top:var(--ley,48px);z-index:3;pointer-events:none;font-size:11.5px;color:var(--orange);
   background:rgba(5,8,13,.72);padding:3px 7px;border-radius:6px;display:none;font-variant-numeric:tabular-nums;max-width:calc(100% - 90px)}
 #poolsTxt.on{display:block}
-#patTxt{position:absolute;left:8px;top:calc(var(--ley,48px) + var(--pools,0px));z-index:3;pointer-events:none;font-size:11.5px;color:#ffd166;
+#poolsTxt.on,#patTxt.on{display:none!important}
+#poolsTxt,#patTxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;padding:2px 7px}
+#patTxt{position:absolute;left:8px;top:calc(var(--ley,48px) + var(--pools,0px));z-index:3;pointer-events:auto;cursor:pointer;border:1px solid rgba(255,209,102,.35);font-size:11.5px;color:#ffd166;
   background:rgba(5,8,13,.72);padding:3px 7px;border-radius:6px;display:none;max-width:calc(100% - 90px);line-height:1.4}
 #patTxt.on{display:block}
-#zoom{position:absolute;right:66px;top:38%;z-index:4;display:flex;flex-direction:column;gap:6px}
+#zoom{position:absolute;left:8px;top:38%;z-index:4;display:flex;flex-direction:column;gap:6px}
 .zb{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(10,17,27,.88);color:var(--cyan);
   font:600 20px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer}
 .zb:active{background:#0f2a30}.zb:focus-visible{outline:2px solid var(--orange)}
 #instalar{min-height:32px;font-size:13px;padding:0 10px;border-color:var(--cyan);color:var(--cyan)}
 #hoja{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
-#hoja.on{display:flex}
-#hoja>div{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;
+#hoja.on,.hojaP.on{display:flex}
+.hojaP{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
+#hoja>div,.hojaP>div{max-height:80dvh;overflow:auto;width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;
   padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(34,230,216,.15)}
-#hoja h2{margin:0 0 8px;font-size:18px;color:var(--cyan)}
+#patDet p{margin:0 0 10px;font-size:14px;color:var(--ink)}#patDet b{color:#ffd166}
+#hoja h2,.hojaP h2{margin:0 0 8px;font-size:18px;color:var(--cyan)}
 #hoja ol{margin:0 0 14px;padding-left:20px}#hoja li{margin:6px 0}
 #hoja p{margin:0 0 10px;color:var(--dim);font-size:14px}
 @media(max-width:430px){#estado span{display:none}}
@@ -121,6 +125,11 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <button class="chip" id="ir" data-k="ir" aria-pressed="false">Ir al final</button>
   </div>
 </div>
+<div id="patHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="patHojaT"><div>
+  <h2 id="patHojaT">Patrones</h2>
+  <div id="patDet"></div>
+  <button class="chip" id="patOk">Cerrar</button>
+</div></div>
 <div id="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaT"><div>
   <h2 id="hojaT">Instalar Atlas en el móvil</h2>
   <p id="hojaIntro">Tu navegador no deja instalarla con un solo botón. Hazlo así, tarda 10 segundos:</p>
@@ -128,7 +137,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   <button class="chip" id="hojaOk">Entendido</button>
 </div></div>
 <script src="lw-5.2.1.js"></script>
-<script src="patrones.js?v=3"></script>
+<script src="patrones.js?v=4"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -275,7 +284,8 @@ const leyenda = (p) => {
   $('leyenda').innerHTML = h;  // solo números formateados: no entra texto externo
   document.documentElement.style.setProperty('--ley', ($('leyenda').offsetHeight + 10) + 'px');
 };
-chart.subscribeCrosshairMove(p => leyenda(p.point ? p : null));
+chart.subscribeCrosshairMove(p => { leyenda(p.point ? p : null); $('leyenda').style.visibility = p.point ? 'visible' : 'hidden'; });
+$('leyenda').style.visibility = 'hidden';
 
 // Cabecera: precio, variación 24 h y cuenta atrás de la vela.
 let t24 = null;  // {o: precio de apertura 24h, c: último}
@@ -513,7 +523,7 @@ const pools = (() => {
   const texto = () => { const m = moneda();
     requestAnimationFrame(() => document.documentElement.style.setProperty('--pools', st.pools ? ($('poolsTxt').offsetHeight + 6) + 'px' : '0px'));
     $('poolsTxt').textContent = !R ? 'Pools: calculando…' :
-      `Pools (estimación, no órdenes reales) · ↑ ${R.picoA ? fmt(R.picoA, m.dec) : '—'} · ↓ ${R.picoB ? fmt(R.picoB, m.dec) : '—'}`; };
+      `Pools (estimación) ↑ ${R.picoA ? fmt(R.picoA, m.dec) : '—'} · ↓ ${R.picoB ? fmt(R.picoB, m.dec) : '—'}`; };
   const recalcular = () => { clearTimeout(timer); timer = setTimeout(() => {
     const cerradas = D.slice(Math.max(0, D.length - 1 - PCFG.max), D.length - 1);  // solo velas cerradas
     off = D.length - 1 - cerradas.length;
@@ -545,6 +555,9 @@ const pools = (() => {
 // ============================================================================
 const patrones = (() => {
   let R = null, off = 0, timer = null;
+  // Nombre corto para el gráfico (el completo está en el detalle)
+  const corto = n => n.replace('Hombro-cabeza-hombro', 'HCH').replace('Triángulo', 'Triáng.').replace(' (rango lateral)', '')
+    .replace('ensanchada', 'ensanch.').replace('ascendente', 'asc.').replace('descendente', 'desc.').replace('invertido', 'inv.');
   const DIRC = {alcista: C.up, bajista: C.down, neutral: '#ffd166'}, FLE = {alcista: '▲', bajista: '▼', neutral: '◆'};
   const vivas = () => !R ? [] : R.patterns.filter(p => p.status === 'formando' || p.status === 'confirmado')
     .sort((a, b) => (a.status === 'confirmado' ? 0 : 1) - (b.status === 'confirmado' ? 0 : 1) || b.quality - a.quality).slice(0, 3);
@@ -558,7 +571,7 @@ const patrones = (() => {
       const m = moneda(), usados = [];
       const hueco = y => { for (let k = 0; k < 12; k++) { const v = y + (k % 2 ? -1 : 1)*Math.ceil(k/2)*14;
         if (v > 20 && !usados.some(u => Math.abs(u - v) < 14)) { usados.push(v); return v; } } return y; };
-      ctx.save(); ctx.font = `${Math.round(11*vr)}px "Segoe UI",system-ui,sans-serif`; ctx.lineWidth = 1.6*hr;
+      ctx.save(); ctx.font = `${Math.round(10*vr)}px "Segoe UI",system-ui,sans-serif`; ctx.lineWidth = 1.6*hr;
       for (const p of vivas()) {
         const col = DIRC[p.direction] || '#ffd166'; let lx = null, ly = null;
         ctx.strokeStyle = col; ctx.setLineDash(p.status === 'formando' ? [6*hr, 4*hr] : []);
@@ -566,9 +579,7 @@ const patrones = (() => {
           ctx.beginPath(); ctx.moveTo(x1*hr, y1*vr); ctx.lineTo(x2*hr, y2*vr); ctx.stroke(); if (lx === null || x2 > lx) { lx = x2; ly = y2; } }
         if (p.target != null) { const y = Y(p.target), x = X(p.breakout != null ? p.breakout : p.end);
           if (y != null) { ctx.setLineDash([2*hr, 3*hr]); ctx.beginPath(); ctx.moveTo(x*hr, y*vr); ctx.lineTo(Math.min(mediaSize.width, x + 110)*hr, y*vr); ctx.stroke();
-            ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText('objetivo ' + fmt(p.target, m.dec), Math.min(mediaSize.width - 110, x + 4)*hr, hueco(y - 3)*vr); } }
-        if (lx !== null) { ctx.fillStyle = col; ctx.textAlign = 'right';
-          ctx.fillText(`${FLE[p.direction] || '◆'} ${p.name}`, Math.min(mediaSize.width - 4, lx)*hr, hueco(ly - 6)*vr); }
+          } }
       }
       ctx.restore();
     });
@@ -577,22 +588,40 @@ const patrones = (() => {
   const texto = () => {
     const el = $('patTxt'); el.classList.toggle('on', !!st.pat); if (!st.pat) return;
     if (!R) { el.textContent = 'Patrones: analizando…'; return; }
-    const v = vivas(), m = moneda();
-    const fig = v.length ? v.map(p => `${FLE[p.direction] || '◆'} ${p.name} · ${p.status_label.toLowerCase()}` +
-      (p.status === 'formando' && p.rompe_arriba != null && p.rompe_abajo != null ? ` (rompe ${fmt(p.rompe_arriba, m.dec)} / ${fmt(p.rompe_abajo, m.dec)})`
-       : p.status === 'formando' && p.rompe_abajo != null ? ` (rompe < ${fmt(p.rompe_abajo, m.dec)})`
-       : p.status === 'formando' && p.rompe_arriba != null ? ` (rompe > ${fmt(p.rompe_arriba, m.dec)})` : '')).join('\n')
-      : 'Sin figuras vivas en este gráfico.';
-    el.textContent = `${R.trend.text}\n${fig}${R.summary.aviso ? '\nOjo: ' + R.summary.aviso : ''}\nContexto, no señal.`;
-    el.style.whiteSpace = 'pre-line';
+    const v = vivas(), td = R.trend.direction;
+    const tend = td === 'alcista' ? '▲ tendencia alcista' : td === 'bajista' ? '▼ tendencia bajista' : '◆ sin tendencia';
+    const fig = v.length ? v.map(p => `${FLE[p.direction] || '◆'} ${corto(p.name)}${p.status === 'confirmado' ? ' (roto)' : ''}`).join(' · ') : 'sin figuras';
+    el.textContent = `${tend} · ${fig} · ver ›`;
   };
+  // Detalle completo en una hoja que se abre al tocar la línea
+  const detalle = () => {
+    if (!R) return; const m = moneda(), v = vivas();
+    const filas = v.map(p => {
+      let t = `<b>${FLE[p.direction] || '◆'} ${p.name}</b> · ${p.status_label.toLowerCase()}`;
+      if (p.status === 'formando') {
+        if (p.rompe_arriba != null) t += `<br>Se confirma al cerrar por encima de ${fmt(p.rompe_arriba, m.dec)}`;
+        if (p.rompe_abajo != null) t += `<br>Se confirma al cerrar por debajo de ${fmt(p.rompe_abajo, m.dec)}`;
+        if (p.void_above != null) t += `<br>Anulado si supera ${fmt(p.void_above, m.dec)} antes`;
+        if (p.void_below != null) t += `<br>Anulado si pierde ${fmt(p.void_below, m.dec)} antes`;
+      } else if (p.breakout_price != null) t += `<br>Roto a ${fmt(p.breakout_price, m.dec)}`;
+      if (p.target != null) t += `<br>Objetivo por medida: ${fmt(p.target, m.dec)}`;
+      if (p.stop != null) t += `<br>Deja de valer más allá de ${fmt(p.stop, m.dec)}`;
+      return `<p>${t}</p>`; }).join('');
+    $('patDet').innerHTML = `<p>${R.trend.text}</p>${filas || '<p>No hay figuras vivas en este gráfico.</p>'}` +
+      (R.summary.aviso ? `<p>Ojo: ${R.summary.aviso}</p>` : '') +
+      `<p style="color:var(--dim)">Contexto, no señal: en el estudio de Atlas ninguna figura batió al azar.</p>`;  // textos propios, sin datos externos
+    $('patHoja').classList.add('on');
+  };
+  $('patTxt').addEventListener('click', detalle);
+  $('patOk').addEventListener('click', () => $('patHoja').classList.remove('on'));
+  $('patHoja').addEventListener('click', e => { if (e.target.id === 'patHoja') $('patHoja').classList.remove('on'); });
   const recalcular = () => { clearTimeout(timer);
     if (!st.pat) { R = null; texto(); if (prim.req) prim.req(); return; }
     timer = setTimeout(() => {
       const cerradas = D.slice(Math.max(0, D.length - 1 - 1000), D.length - 1);  // la última vela está abierta
       off = D.length - 1 - cerradas.length;
       try { R = cerradas.length >= 60 ? AtlasPatrones.analizar(cerradas) : null; } catch (e) { R = null; }
-      if (!R) { $('patTxt').textContent = 'Patrones: hacen falta al menos 60 velas cerradas.'; $('patTxt').classList.add('on'); }
+      if (!R) { $('patTxt').textContent = 'Patrones: faltan velas (mínimo 60)'; $('patTxt').classList.add('on'); }
       else texto();
       if (prim.req) prim.req(); }, 40); };
   return {recalcular};
