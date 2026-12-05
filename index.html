@@ -633,8 +633,8 @@ const patrones = (() => {
 const enApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let promptInstalar = null;
 const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-if (!enApp) $('instalar').hidden = false;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; $('instalar').hidden = false; });
+// Botón «Instalar» retirado a petición de Jose (ya tiene el acceso directo).
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; });
 window.addEventListener('appinstalled', () => { $('instalar').hidden = true; promptInstalar = null; });
 $('instalar').addEventListener('click', async () => {
   if (promptInstalar) { promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch {} promptInstalar = null; return; }
