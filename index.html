@@ -329,7 +329,7 @@ chart.timeScale().subscribeVisibleLogicalRangeChange(async r => {
     const k = await pedir(`/api/v3/klines?symbol=${m.s}&interval=${st.tf}&limit=1000&endTime=${D[0].time*1000 - 1}`);
     if (mi !== gen) return;
     if (k.length < 1000) sinMas = true;
-    if (k.length) { D = k.map(aVela).concat(D); pintar(true); visibles(); if (st.pools) pools.recalcular(); }
+    if (k.length) { D = k.map(aVela).filter(v => v.time < D[0].time).concat(D); pintar(true); visibles(); if (st.pools) pools.recalcular(); }
   } catch {} finally { cargandoAntiguas = false; }
 });
 
@@ -461,7 +461,7 @@ const pools = (() => {
       for (const [f, a, b, v] of R.filas) {
         const y1 = y(R.pmin + (f + 1)*R.paso), y2 = y(R.pmin + f*R.paso); if (y1 == null || y2 == null) continue;
         let x1 = X(a) - paso/2, x2 = b >= R.n ? xUlt : X(b) - paso/2;
-        x2 = Math.min(x2, xP); if (x2 <= 0 || x1 >= xP) continue; x1 = Math.max(0, x1);
+        if (x2 <= 0 || x1 >= mediaSize.width) continue; x1 = Math.max(0, x1);
         ctx.fillStyle = PAL[v];
         ctx.fillRect(Math.round(x1*hr), Math.round(y1*vr), Math.max(1, Math.round((x2 - x1)*hr)), Math.max(1, Math.round((y2 - y1)*vr) - 1));
       }
@@ -493,15 +493,19 @@ const pools = (() => {
     R = calcPools(cerradas); texto(); if (prim.req) prim.req(); }, 30); };
   // Los pools necesitan historia: se cargan hasta 3.000 velas.
   const historia = async () => { const mi = gen, m = moneda();
-    while (st.pools && mi === gen && !sinMas && D.length < PCFG.max + 1) {
+    while (cargandoAntiguas) await new Promise(r => setTimeout(r, 100));  // no pisar otra carga en curso
+    cargandoAntiguas = true;
+    try { while (st.pools && mi === gen && !sinMas && D.length < PCFG.max + 1) {
       $('poolsTxt').textContent = `Pools: cargando historia (${D.length} velas)…`;
       try { const k = await pedir(`/api/v3/klines?symbol=${m.s}&interval=${st.tf}&limit=1000&endTime=${D[0].time*1000 - 1}`);
         if (mi !== gen) return; if (k.length < 1000) sinMas = true; if (!k.length) break;
-        D = k.map(aVela).concat(D); pintar(true); visibles(); } catch { break; } } };
+        D = k.map(aVela).filter(v => v.time < D[0].time).concat(D); pintar(true); visibles(); } catch { break; } } }
+    finally { cargandoAntiguas = false; } };
   return {
     recalcular,
     activar: async () => { R = null; $('poolsTxt').classList.add('on'); texto();
-      chart.timeScale().applyOptions({rightOffset: 16, barSpacing: 3.5}); await historia(); if (st.pools) recalcular(); },
+      const wP = Math.min(110, Math.round($('graf').clientWidth*0.28));  // hueco a la derecha para el perfil
+      chart.timeScale().applyOptions({barSpacing: 3.5, rightOffset: Math.ceil((wP + 12)/3.5)}); await historia(); if (st.pools) recalcular(); },
     apagar: () => { R = null; $('poolsTxt').classList.remove('on'); chart.timeScale().applyOptions({rightOffset: 6}); if (prim.req) prim.req(); },
   };
 })();
