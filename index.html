@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05080d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atlas">
+<meta name="robots" content="noindex,nofollow">
+<title>Atlas Terminal</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* Atlas Terminal móvil: solo para MIRAR. Velas de la API pública de Binance spot,
+   pedidas por el propio navegador. Sin cuentas, sin claves, sin datos guardados fuera del móvil. */
+:root{--bg:#05080d;--panel:#0a111b;--line:#13202e;--ink:#d9e6f2;--dim:#7d8fa3;
+  --cyan:#22e6d8;--orange:#ffb547;--up:#1fd18a;--down:#ff4d6a;--pink:#ff5ad1;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:15px/1.35 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px 4px}
+header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,230,216,.35)}
+.brand{font-weight:700;letter-spacing:.06em;font-size:14px;color:var(--cyan);text-shadow:0 0 8px rgba(34,230,216,.45)}
+.brand small{color:var(--dim);font-weight:400;letter-spacing:0;margin-left:4px}
+#estado{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);white-space:nowrap}
+#estado i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+#estado.vivo i{background:var(--up);box-shadow:0 0 8px var(--up)}
+#estado.mal i{background:var(--down)}
+.precio{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:2px 12px 6px}
+#nombre{font-size:13px;color:var(--dim);width:100%}
+#ult{font-size:clamp(24px,7vw,32px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#var{font-size:15px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+#cuenta{margin-left:auto;font-size:13px;color:var(--orange);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fila{display:flex;gap:6px;overflow-x:auto;padding:4px 12px;scrollbar-width:none}
+.fila::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px rgba(34,230,216,.25),0 0 12px rgba(34,230,216,.25) inset}
+.chip:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
+.tf .chip{min-width:46px;padding:0 8px;font-weight:500}
+#zona{position:relative;flex:1;margin:6px 0 0;border-top:1px solid var(--line)}
+#graf{position:absolute;inset:0}
+#leyenda{position:absolute;left:8px;top:6px;z-index:3;pointer-events:none;font-size:11.5px;line-height:1.45;text-shadow:0 0 4px #05080d,0 0 4px #05080d;
+  font-variant-numeric:tabular-nums;color:var(--dim);max-width:calc(100% - 80px)}
+#leyenda b{font-weight:600;color:var(--ink)}
+#leyenda .e20{color:var(--cyan)}#leyenda .e50{color:var(--orange)}#leyenda .e200{color:var(--pink)}
+#aviso{position:absolute;inset:0;z-index:5;display:none;place-content:center;gap:12px;text-align:center;
+  background:rgba(5,8,13,.88);padding:24px}
+#aviso.on{display:grid}
+#aviso button{justify-self:center}
+.barra{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 8px;border-top:1px solid var(--line);scrollbar-width:none}
+.barra .chip{font-size:13px;font-weight:500;min-height:34px}
+.barra .chip[data-k=e20][aria-pressed=true]{color:var(--cyan);border-color:var(--cyan)}
+.barra .chip[data-k=e50][aria-pressed=true]{color:var(--orange);border-color:var(--orange);box-shadow:none}
+.barra .chip[data-k=e200][aria-pressed=true]{color:var(--pink);border-color:var(--pink);box-shadow:none}
+#ir{margin-left:auto}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <img src="icon-180.png" alt="">
+    <div class="brand">ATLAS TERMINAL<small>by JAR</small></div>
+    <div id="estado" role="status"><i></i><span>Conectando…</span></div>
+  </header>
+  <div class="precio">
+    <div id="nombre">Bitcoin / USDT · Binance</div>
+    <div id="ult">—</div>
+    <div id="var"></div>
+    <div id="cuenta" title="Tiempo hasta el cierre de la vela"></div>
+  </div>
+  <nav class="fila" id="monedas" aria-label="Moneda"></nav>
+  <nav class="fila tf" id="tfs" aria-label="Temporalidad"></nav>
+  <div id="zona">
+    <div id="graf"></div>
+    <div id="leyenda"></div>
+    <div id="aviso"><div id="avisoTxt">No se pudo conectar con Binance.</div><button class="chip" id="reintentar">Reintentar</button></div>
+  </div>
+  <div class="barra" id="ind">
+    <button class="chip" data-k="vol">Volumen</button>
+    <button class="chip" data-k="e20">EMA 20</button>
+    <button class="chip" data-k="e50">EMA 50</button>
+    <button class="chip" data-k="e200">EMA 200</button>
+    <button class="chip" data-k="rsi">RSI 14</button>
+    <button class="chip" id="ir" data-k="ir" aria-pressed="false">Ir al final</button>
+  </div>
+</div>
+<script src="lw-5.2.1.js"></script>
+<script>
+{
+const LW = window.LightweightCharts;
+// Monedas en el orden de Jose; dec = decimales que se muestran.
+const MONEDAS = [
+  {s:'BTCUSDT', t:'BTC', n:'Bitcoin', dec:1},
+  {s:'ADAUSDT', t:'ADA', n:'Cardano', dec:4},
+  {s:'LINKUSDT',t:'LINK',n:'Chainlink',dec:3},
+  {s:'XRPUSDT', t:'XRP', n:'XRP', dec:4},
+  {s:'SOLUSDT', t:'SOL', n:'Solana', dec:2},
+];
+// Temporalidades: etiqueta en español → intervalo de Binance y su duración en ms.
+const TFS = [['5m','5m',3e5],['15m','15m',9e5],['30m','30m',18e5],['1h','1h',36e5],['2h','2h',72e5],
+  ['4h','4h',144e5],['1D','1d',864e5],['1S','1w',6048e5],['1M','1M',2592e6]];
+// Primero el espejo público de datos de Binance; si falla, la API principal.
+const REST = ['https://data-api.binance.vision','https://api.binance.com'];
+const WS = ['wss://data-stream.binance.vision','wss://stream.binance.com:443','wss://stream.binance.com:9443'];
+const C = {bg:'#05080d',line:'#13202e',ink:'#d9e6f2',dim:'#7d8fa3',cyan:'#22e6d8',orange:'#ffb547',up:'#1fd18a',down:'#ff4d6a',pink:'#ff5ad1'};
+
+// Preferencias recordadas solo en este móvil.
+const guardado = (() => { try { return JSON.parse(localStorage.getItem('atlasMovil') || '{}'); } catch { return {}; } })();
+const st = Object.assign({s:'BTCUSDT', tf:'1h', vol:true, e20:true, e50:true, e200:false, rsi:true}, guardado);
+const guardar = () => { try { localStorage.setItem('atlasMovil', JSON.stringify(st)); } catch {} };
+
+const $ = id => document.getElementById(id);
+const moneda = () => MONEDAS.find(m => m.s === st.s) || MONEDAS[0];
+const tfInfo = () => TFS.find(t => t[1] === st.tf) || TFS[3];
+const fmt = (v, d) => v == null || isNaN(v) ? '—' : v.toLocaleString('es-ES', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtVol = v => v >= 1e9 ? fmt(v/1e9,2)+' MM' : v >= 1e6 ? fmt(v/1e6,2)+' M' : v >= 1e3 ? fmt(v/1e3,1)+' K' : fmt(v,0);
+
+// Botones de monedas y temporalidades.
+$('monedas').innerHTML = MONEDAS.map(m => `<button class="chip" data-s="${m.s}">${m.t}</button>`).join('');
+$('tfs').innerHTML = TFS.map(t => `<button class="chip" data-tf="${t[1]}">${t[0]}</button>`).join('');
+const pintarBotones = () => {
+  document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === st.s));
+  document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tf === st.tf));
+  document.querySelectorAll('#ind [data-k]:not(#ir)').forEach(b => b.setAttribute('aria-pressed', !!st[b.dataset.k]));
+};
+
+// Hora local del móvil (España) en los ejes y en la cruceta.
+const hora = new Intl.DateTimeFormat('es-ES', {hour:'2-digit', minute:'2-digit'});
+const dia = new Intl.DateTimeFormat('es-ES', {day:'numeric', month:'short'});
+const mes = new Intl.DateTimeFormat('es-ES', {month:'short'});
+const completa = new Intl.DateTimeFormat('es-ES', {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+const fechaDia = new Intl.DateTimeFormat('es-ES', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+
+const chart = LW.createChart($('graf'), {
+  autoSize: true,
+  layout: {background:{type:'solid', color:C.bg}, textColor:C.dim, fontSize:11,
+    fontFamily:'"Segoe UI",system-ui,-apple-system,Roboto,sans-serif', panes:{separatorColor:C.line, enableResize:true}},
+  grid: {vertLines:{color:'rgba(19,32,46,.55)'}, horzLines:{color:'rgba(19,32,46,.55)'}},
+  rightPriceScale: {borderColor:C.line, scaleMargins:{top:0.16, bottom:0.22}},
+  timeScale: {borderColor:C.line, rightOffset:6, barSpacing:7, minBarSpacing:1.5, timeVisible:true, secondsVisible:false,
+    tickMarkFormatter: (t, tipo) => { const d = new Date(t*1000);
+      return tipo === 0 ? String(d.getFullYear()) : tipo === 1 ? mes.format(d) : tipo === 2 ? dia.format(d) : hora.format(d); }},
+  crosshair: {mode: LW.CrosshairMode.Normal,
+    vertLine:{color:'rgba(34,230,216,.45)', labelBackgroundColor:'#0f2a30'},
+    horzLine:{color:'rgba(34,230,216,.45)', labelBackgroundColor:'#0f2a30'}},
+  localization: {locale:'es-ES', timeFormatter: t => (tfInfo()[2] >= 864e5 ? fechaDia : completa).format(new Date(t*1000))},
+  handleScale: {axisPressedMouseMove:{time:true, price:true}, pinch:true, mouseWheel:true},
+  handleScroll: {vertTouchDrag:false, horzTouchDrag:true, pressedMouseMove:true, mouseWheel:true},
+  kineticScroll: {touch:true, mouse:false},
+});
+
+const velas = chart.addSeries(LW.CandlestickSeries, {upColor:C.up, downColor:C.down, borderUpColor:C.up, borderDownColor:C.down,
+  wickUpColor:C.up, wickDownColor:C.down, priceLineStyle:LW.LineStyle.Dotted});
+const volumen = chart.addSeries(LW.HistogramSeries, {priceScaleId:'vol', priceFormat:{type:'volume'}, lastValueVisible:false, priceLineVisible:false});
+chart.priceScale('vol').applyOptions({scaleMargins:{top:0.8, bottom:0}});
+const linea = color => ({color, lineWidth:1.5, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false});
+const ema20 = chart.addSeries(LW.LineSeries, linea(C.cyan));
+const ema50 = chart.addSeries(LW.LineSeries, linea(C.orange));
+const ema200 = chart.addSeries(LW.LineSeries, linea(C.pink));
+// Panel inferior de RSI con niveles 70/30.
+const rsi = chart.addSeries(LW.LineSeries, {color:'#b48cff', lineWidth:1.5, priceLineVisible:false,
+  priceFormat:{type:'custom', minMove:0.1, formatter: v => fmt(v, 1)}}, 1);
+rsi.createPriceLine({price:70, color:'rgba(255,77,106,.55)', lineStyle:LW.LineStyle.Dashed, lineWidth:1, axisLabelVisible:false});
+rsi.createPriceLine({price:30, color:'rgba(31,209,138,.55)', lineStyle:LW.LineStyle.Dashed, lineWidth:1, axisLabelVisible:false});
+rsi.createPriceLine({price:50, color:'rgba(125,143,163,.25)', lineStyle:LW.LineStyle.Dotted, lineWidth:1, axisLabelVisible:false});
+
+// --- Cálculo de indicadores sobre las velas cargadas ---
+let D = [];               // velas: {time,open,high,low,close,volume}
+const emaDe = (n) => { const k = 2/(n+1), out = []; let e = null, s = 0;
+  D.forEach((d, i) => { if (i < n) { s += d.close; if (i === n-1) { e = s/n; out.push({time:d.time, value:e}); } else out.push({time:d.time}); }
+    else { e = d.close*k + e*(1-k); out.push({time:d.time, value:e}); } });
+  return out; };
+const rsiDe = (n = 14) => { const out = []; let g = 0, p = 0;
+  D.forEach((d, i) => { if (i === 0) { out.push({time:d.time}); return; }
+    const ch = d.close - D[i-1].close, up = Math.max(ch, 0), dn = Math.max(-ch, 0);
+    if (i <= n) { g += up; p += dn; if (i === n) { g /= n; p /= n; } else { out.push({time:d.time}); return; } }
+    else { g = (g*(n-1) + up)/n; p = (p*(n-1) + dn)/n; }
+    out.push({time:d.time, value: p === 0 ? 100 : 100 - 100/(1 + g/p)}); });
+  return out; };
+const volDe = () => D.map(d => ({time:d.time, value:d.volume, color: d.close >= d.open ? 'rgba(31,209,138,.45)' : 'rgba(255,77,106,.45)'}));
+let IND = {};
+const calcular = () => { IND = {vol:volDe(), e20:emaDe(20), e50:emaDe(50), e200:emaDe(200), rsi:rsiDe(14)}; };
+const SERIES = {vol:volumen, e20:ema20, e50:ema50, e200:ema200, rsi};
+
+// Pinta todo (completo) o solo la última vela (actualización en directo).
+const pintar = (todo) => {
+  calcular();
+  const last = D[D.length-1];
+  if (todo) {
+    velas.setData(D);
+    for (const k in SERIES) SERIES[k].setData(st[k] ? IND[k] : []);
+  } else if (last) {
+    velas.update(last);
+    for (const k in SERIES) if (st[k]) SERIES[k].update(IND[k][IND[k].length-1]);
+  }
+  leyenda(null);
+  cabecera();
+};
+const visibles = () => {
+  for (const k in SERIES) SERIES[k].setData(st[k] ? IND[k] : []);
+  // Si el RSI está apagado, su panel se encoge al mínimo.
+  const panes = chart.panes();
+  if (panes[1]) panes[1].setStretchFactor(st.rsi ? 0.28 : 0.0001);
+  if (panes[0]) panes[0].setStretchFactor(1);
+};
+
+// Leyenda con OHLC de la vela tocada (o la última).
+const leyenda = (p) => {
+  const m = moneda(); let d = null, i = D.length-1;
+  if (p && p.time != null) { i = D.findIndex(x => x.time === p.time); d = D[i]; }
+  if (!d) d = D[i = D.length-1];
+  if (!d) { $('leyenda').textContent = ''; return; }
+  const col = d.close >= d.open ? C.up : C.down;
+  const pc = (d.close - d.open)/d.open*100;
+  const v = k => IND[k] && IND[k][i] && IND[k][i].value != null ? fmt(IND[k][i].value, m.dec) : '—';
+  const r = IND.rsi && IND.rsi[i] && IND.rsi[i].value != null ? fmt(IND.rsi[i].value, 1) : '—';
+  let h = `A <b>${fmt(d.open,m.dec)}</b> M <b>${fmt(d.high,m.dec)}</b> m <b>${fmt(d.low,m.dec)}</b> C <b style="color:${col}">${fmt(d.close,m.dec)}</b> <span style="color:${col}">${pc>=0?'+':''}${fmt(pc,2)} %</span><br>`;
+  h += `Vol <b>${fmtVol(d.volume)}</b>`;
+  if (st.e20) h += ` · <span class="e20">EMA20 ${v('e20')}</span>`;
+  if (st.e50) h += ` · <span class="e50">EMA50 ${v('e50')}</span>`;
+  if (st.e200) h += ` · <span class="e200">EMA200 ${v('e200')}</span>`;
+  if (st.rsi) h += ` · RSI ${r}`;
+  $('leyenda').innerHTML = h;  // solo números formateados: no entra texto externo
+};
+chart.subscribeCrosshairMove(p => leyenda(p.point ? p : null));
+
+// Cabecera: precio, variación 24 h y cuenta atrás de la vela.
+let t24 = null;  // {o: precio de apertura 24h, c: último}
+const cabecera = () => {
+  const m = moneda(), last = D[D.length-1]; if (!last) return;
+  $('ult').textContent = fmt(last.close, m.dec);
+  const dir = t24 ? last.close >= t24.o : last.close >= last.open;
+  $('ult').style.color = dir ? C.up : C.down;
+  if (t24) { const pc = (last.close - t24.o)/t24.o*100;
+    $('var').textContent = `${pc>=0?'+':''}${fmt(pc,2)} % 24 h`; $('var').style.color = pc >= 0 ? C.up : C.down; }
+  document.title = `${m.t} ${fmt(last.close, m.dec)} · Atlas`;
+};
+setInterval(() => {
+  const last = D[D.length-1]; if (!last) return;
+  const fin = last.time*1000 + tfInfo()[2] - Date.now();
+  if (fin <= 0 || st.tf === '1M') { $('cuenta').textContent = ''; return; }
+  const s = Math.floor(fin/1000), hh = Math.floor(s/3600), mm = Math.floor(s%3600/60), ss = s%60;
+  const dd = Math.floor(hh/24);
+  $('cuenta').textContent = 'Cierre en ' + (dd ? `${dd} d ${hh%24} h` : (hh ? hh+':' : '') + String(mm).padStart(2,'0') + ':' + String(ss).padStart(2,'0'));
+}, 1000);
+
+// --- Datos: REST con respaldo ---
+let restOk = 0;
+const pedir = async (ruta) => {
+  let err;
+  for (let k = 0; k < REST.length; k++) {
+    const base = REST[(restOk + k) % REST.length];
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch(base + ruta, {signal:ctl.signal, cache:'no-store'});
+      clearTimeout(to);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      restOk = (restOk + k) % REST.length;
+      return await r.json();
+    } catch (e) { err = e; }
+  }
+  throw err;
+};
+const aVela = k => ({time: k[0]/1000, open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5]});
+
+let gen = 0, cargandoAntiguas = false, sinMas = false;
+const cargar = async () => {
+  const mi = ++gen; const m = moneda();
+  $('aviso').classList.remove('on');
+  estado('', 'Cargando…');
+  // Precios con formato español (punto de miles, coma decimal) y los decimales de cada moneda.
+  const pf = {priceFormat:{type:'custom', minMove:1/10**m.dec, formatter: v => fmt(v, m.dec)}};
+  [velas, ema20, ema50, ema200].forEach(x => x.applyOptions(pf));
+  $('nombre').textContent = `${m.n} / USDT · Binance spot · ${tfInfo()[0]}`;
+  try {
+    const [k, t] = await Promise.all([
+      pedir(`/api/v3/klines?symbol=${m.s}&interval=${st.tf}&limit=1000`),
+      pedir(`/api/v3/ticker/24hr?symbol=${m.s}`).catch(() => null)]);
+    if (mi !== gen) return;
+    D = k.map(aVela); sinMas = k.length < 1000;
+    t24 = t ? {o:+t.openPrice} : null;
+    pintar(true); visibles();
+    chart.timeScale().scrollToRealTime();
+    conectar();
+  } catch (e) {
+    if (mi !== gen) return;
+    estado('mal', 'Sin conexión');
+    $('avisoTxt').textContent = 'No se pudo conectar con Binance. Revisa la conexión a internet y pulsa Reintentar.';
+    $('aviso').classList.add('on');
+  }
+};
+
+// Al llegar al borde izquierdo se cargan velas más antiguas (hasta 6.000).
+chart.timeScale().subscribeVisibleLogicalRangeChange(async r => {
+  $('ir').style.visibility = r && D.length && r.to < D.length - 3 ? 'visible' : 'hidden';
+  if (!r || r.from > 40 || cargandoAntiguas || sinMas || !D.length || D.length >= 6000) return;
+  cargandoAntiguas = true; const mi = gen, m = moneda();
+  try {
+    const k = await pedir(`/api/v3/klines?symbol=${m.s}&interval=${st.tf}&limit=1000&endTime=${D[0].time*1000 - 1}`);
+    if (mi !== gen) return;
+    if (k.length < 1000) sinMas = true;
+    if (k.length) { D = k.map(aVela).concat(D); pintar(true); visibles(); }
+  } catch {} finally { cargandoAntiguas = false; }
+});
+
+// --- Tiempo real por WebSocket, con respaldo y reconexión ---
+let ws = null, wsIdx = 0, ultimoMsg = 0, reintento = null;
+const estado = (cls, txt) => { $('estado').className = cls; $('estado').querySelector('span').textContent = txt; };
+const cerrar = () => { if (ws) { ws.onclose = ws.onmessage = ws.onerror = null; try { ws.close(); } catch {} ws = null; } clearTimeout(reintento); };
+const conectar = () => {
+  cerrar(); const mi = gen, m = moneda().s.toLowerCase();
+  const url = `${WS[wsIdx % WS.length]}/stream?streams=${m}@kline_${st.tf}/${m}@miniTicker`;
+  try { ws = new WebSocket(url); } catch { wsIdx++; reintento = setTimeout(conectar, 2000); return; }
+  let abierto = false;
+  ws.onopen = () => { abierto = true; ultimoMsg = Date.now(); estado('vivo', 'En directo'); };
+  ws.onmessage = ev => {
+    if (mi !== gen) return; ultimoMsg = Date.now();
+    let msg; try { msg = JSON.parse(ev.data); } catch { return; }
+    const d = msg.data; if (!d) return;
+    if (d.e === 'kline') {
+      const k = d.k, v = {time:k.t/1000, open:+k.o, high:+k.h, low:+k.l, close:+k.c, volume:+k.v};
+      const last = D[D.length-1];
+      if (last && v.time === last.time) { D[D.length-1] = v; pintar(false); }
+      else if (!last || v.time > last.time) { D.push(v); pintar(false); }
+    } else if (d.e === '24hrMiniTicker') { t24 = {o:+d.o}; cabecera(); }
+  };
+  ws.onerror = () => {};
+  ws.onclose = () => { if (mi !== gen) return; if (!abierto) wsIdx++;
+    estado('mal', 'Reconectando…'); reintento = setTimeout(conectar, abierto ? 1500 : 3000); };
+};
+// Vigilante: si en 25 s no llega nada, se reconecta.
+setInterval(() => { if (ws && ws.readyState === 1 && Date.now() - ultimoMsg > 25000) conectar(); }, 5000);
+// Al volver a la app (el móvil corta las conexiones en segundo plano) se recarga para no dejar huecos.
+let oculto = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { oculto = Date.now(); return; }
+  if (Date.now() - oculto > 5000 || !ws || ws.readyState !== 1) cargar();
+});
+window.addEventListener('online', () => cargar());
+
+// --- Botones ---
+$('monedas').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === st.s) return;
+  st.s = b.dataset.s; guardar(); pintarBotones(); cargar(); });
+$('tfs').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b || b.dataset.tf === st.tf) return;
+  st.tf = b.dataset.tf; guardar(); pintarBotones(); cargar(); });
+$('ind').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return;
+  if (b.id === 'ir') { chart.timeScale().scrollToRealTime(); return; }
+  st[b.dataset.k] = !st[b.dataset.k]; guardar(); pintarBotones(); visibles(); leyenda(null); });
+$('reintentar').addEventListener('click', () => cargar());
+
+pintarBotones();
+cargar();
+}
+</script>
+</body>
+</html>
