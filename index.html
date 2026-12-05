@@ -129,6 +129,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   <h2 id="patHojaT">Patrones</h2>
   <div id="patDet"></div>
   <button class="chip" id="patOk">Cerrar</button>
+  <p style="margin:12px 0 0;font-size:11px;color:var(--dim)">Gráficos: <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:inherit">TradingView Lightweight Charts™</a> (Apache 2.0). Copyright © TradingView, Inc.</p>
 </div></div>
 <div id="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaT"><div>
   <h2 id="hojaT">Instalar Atlas en el móvil</h2>
@@ -194,7 +195,7 @@ const fechaDia = new Intl.DateTimeFormat('es-ES', {weekday:'short', day:'numeric
 
 const chart = LW.createChart($('graf'), {
   autoSize: true,
-  layout: {background:{type:'solid', color:C.bg}, textColor:C.dim, fontSize:11,
+  layout: {background:{type:'solid', color:C.bg}, textColor:C.dim, fontSize:11, attributionLogo:false, // sin logotipo TV en el gráfico (crédito en la hoja de Patrones)
     fontFamily:'"Segoe UI",system-ui,-apple-system,Roboto,sans-serif', panes:{separatorColor:C.line, enableResize:true}},
   grid: {vertLines:{color:'rgba(19,32,46,.55)'}, horzLines:{color:'rgba(19,32,46,.55)'}},
   rightPriceScale: {borderColor:C.line, scaleMargins:{top:0.16, bottom:0.22}},
