@@ -84,6 +84,13 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 #hoja ol{margin:0 0 14px;padding-left:20px}#hoja li{margin:6px 0}
 #hoja p{margin:0 0 10px;color:var(--dim);font-size:14px}
 @media(max-width:430px){#estado span{display:none}}
+#alertaBtn{border-color:var(--pink);color:var(--pink)}
+.alP{margin:0 0 10px;color:var(--dim);font-size:14px}
+.alL{display:block;margin:0 0 10px;color:var(--ink);font-size:14px}
+.alL input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border-radius:8px;border:1px solid var(--line);
+  background:#0a111b;color:var(--ink);font:500 17px/1.2 "Segoe UI",system-ui,sans-serif}
+.alF{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+#alEnviar{border-color:var(--cyan);color:var(--cyan)}
 </style>
 </head>
 <body>
@@ -122,6 +129,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <button class="chip" data-k="e50">EMA 50</button>
     <button class="chip" data-k="e200">EMA 200</button>
     <button class="chip" data-k="rsi">RSI 14</button>
+    <button class="chip" id="alertaBtn">🔔 Alerta</button>
     <button class="chip" id="ir" data-k="ir" aria-pressed="false">Ir al final</button>
   </div>
 </div>
@@ -130,6 +138,21 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   <div id="patDet"></div>
   <button class="chip" id="patOk">Cerrar</button>
   <p style="margin:12px 0 0;font-size:11px;color:var(--dim)">Gráficos: <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:inherit">TradingView Lightweight Charts™</a> (Apache 2.0). Copyright © TradingView, Inc.</p>
+</div></div>
+<div id="alHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="alHojaT"><div>
+  <h2 id="alHojaT">Alerta de precio</h2>
+  <p class="alP" id="alInfo"></p>
+  <label class="alL">Precio <input id="alPrecio" inputmode="decimal" autocomplete="off"></label>
+  <label class="alL">Nota (opcional) <input id="alNota" maxlength="120" autocomplete="off"></label>
+  <label class="alL" id="alBotL">Tu bot de Telegram (sin @) <input id="alBot" autocomplete="off" autocapitalize="off" placeholder="nombre_del_bot"></label>
+  <div class="alF">
+    <button class="chip" id="alEnviar">Enviar a Telegram</button>
+    <button class="chip" id="alVer">Ver mis alertas</button>
+    <button class="chip" id="alCerrar">Cerrar</button>
+  </div>
+  <p class="alP" id="alMsg"></p>
+  <p class="alP" style="font-size:12px">Se abre Telegram con la orden escrita: pulsa enviar. La guarda Atlas en el PC de casa y te avisa al llegar el precio
+    (con el PC encendido y Atlas abierto). Truco: toca el gráfico a la altura del precio antes de pulsar «Alerta».</p>
 </div></div>
 <div id="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaT"><div>
   <h2 id="hojaT">Instalar Atlas en el móvil</h2>
@@ -668,6 +691,55 @@ $('zoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'
   const r = ps.getVisibleRange(); if (!r) return;
   const mid = (r.from + r.to)/2, half = (r.to - r.from)/2*(b.dataset.z === 'in' ? 0.75 : 1.33);
   ps.setVisibleRange({from: mid - half, to: mid + half}); });
+
+// --- Alerta de precio desde el móvil: abre Telegram con «/alerta BTC 95000» para el bot de Atlas.
+// El PC de casa la guarda y avisa (no hay servidor ni secretos en esta página). El nombre del bot se
+// guarda solo en este móvil (localStorage), no en el repositorio.
+let toque = null;  // último precio tocado en el gráfico {p, t}
+chart.subscribeClick(p => { if (!p.point) return; const v = velas.coordinateToPrice(p.point.y);
+  if (v != null && v > 0) toque = {p: v, t: Date.now()}; });
+const botGuardado = () => { try { return localStorage.getItem('atlasBot') || ''; } catch { return ''; } };
+const precioTexto = (v, d) => v.toFixed(d).replace('.', ',');  // sin miles: 95000,5 (lo entiende Atlas)
+const abrirTelegram = txt => {
+  const bot = $('alBot').value.trim().replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '');
+  if (!/^[A-Za-z0-9_]{5,32}$/.test(bot)) { $('alMsg').textContent = 'Escribe el nombre de tu bot (el de BotFather, termina en «bot»).'; $('alBot').focus(); return; }
+  try { localStorage.setItem('atlasBot', bot); } catch {}
+  try { navigator.clipboard && navigator.clipboard.writeText(txt); } catch {}
+  $('alMsg').textContent = `Orden: ${txt} (copiada también, por si Telegram no la pega).`;
+  location.href = `https://t.me/${bot}?text=${encodeURIComponent(txt)}`;
+};
+$('alertaBtn').addEventListener('click', () => {
+  const m = moneda(), last = D[D.length-1];
+  $('alMsg').textContent = '';
+  if (m.fut) {
+    $('alInfo').textContent = `Las alertas de ${m.t} no se pueden vigilar: Atlas solo vigila monedas de contado (BTC, ADA, LINK, XRP, SOL).`;
+    $('alPrecio').value = ''; $('alPrecio').disabled = true; $('alEnviar').disabled = true;
+  } else {
+    const usaToque = toque && Date.now() - toque.t < 60000;
+    const v = usaToque ? toque.p : (last ? last.close : 0);
+    $('alInfo').textContent = `${m.t}: ahora ${last ? fmt(last.close, m.dec) : '—'}.` + (usaToque ? ' Precio tomado del gráfico.' : '');
+    $('alPrecio').disabled = false; $('alEnviar').disabled = false;
+    $('alPrecio').value = v ? precioTexto(v, m.dec) : '';
+  }
+  $('alBot').value = botGuardado();
+  $('alBotL').style.display = botGuardado() && !cambiarBot ? 'none' : 'block';
+  cambiarBot = false;
+  $('alHoja').classList.add('on');
+});
+$('alEnviar').addEventListener('click', () => {
+  const m = moneda(), raw = $('alPrecio').value.trim().replace(/\s/g, '');
+  const v = Number(raw.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  if (!(v > 0)) { $('alMsg').textContent = 'Escribe un precio válido, por ejemplo 95000 o 0,85.'; $('alPrecio').focus(); return; }
+  const nota = $('alNota').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  abrirTelegram(`/alerta ${m.t} ${precioTexto(v, m.dec)}` + (nota ? ' ' + nota : ''));
+});
+$('alVer').addEventListener('click', () => abrirTelegram('/alertas'));
+$('alCerrar').addEventListener('click', () => $('alHoja').classList.remove('on'));
+$('alHoja').addEventListener('click', e => { if (e.target.id === 'alHoja') $('alHoja').classList.remove('on'); });
+// Para cambiar de bot: mantener pulsado «Alerta» 1 s muestra otra vez la casilla del bot.
+let pulsado = null, cambiarBot = false;
+$('alertaBtn').addEventListener('pointerdown', () => { pulsado = setTimeout(() => { cambiarBot = true; }, 1000); });
+['pointerup','pointerleave','pointercancel'].forEach(ev => $('alertaBtn').addEventListener(ev, () => clearTimeout(pulsado)));
 
 pintarBotones();
 cargar();
