@@ -473,8 +473,8 @@ const calcPools = (V) => {
   return {n, pmin, paso, nf, ult, filas, ahora, arr, aba, mx: mx || 1, mxA: mxA || 1,
     picoA: pA >= 0 ? centro(pA) : null, picoB: pB >= 0 ? centro(pB) : null};
 };
-// Paleta 0..255: azul verdoso → verde → amarillo → rojo (la de Atlas)
-const PAL = (() => { const P = [[0,[12,74,92]],[70,[18,140,140]],[130,[40,190,120]],[180,[215,220,50]],[220,[255,150,30]],[255,[240,40,40]]];
+// Paleta 0..255: azul → verde → amarillo → rojo (la de Atlas 1.18.1: lo flojo en azul de verdad)
+const PAL = (() => { const P = [[0,[20,50,170]],[80,[40,120,245]],[130,[40,190,120]],[180,[215,220,50]],[220,[255,150,30]],[255,[240,40,40]]];
   return Array.from({length:256}, (_, v) => { let k = 0; while (k < P.length - 2 && v > P[k+1][0]) k++;
     const [a, ca] = P[k], [b, cb] = P[k+1], f = (v - a)/(b - a), c = ca.map((x, i) => Math.round(x + (cb[i] - x)*f));
     return `rgba(${c[0]},${c[1]},${c[2]},${(0.34 + 0.62*v/255).toFixed(3)})`; }); })();
