@@ -69,10 +69,6 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 #patTxt{position:absolute;left:8px;top:calc(var(--ley,48px) + var(--pools,0px));z-index:3;pointer-events:auto;cursor:pointer;border:1px solid rgba(255,209,102,.35);font-size:11.5px;color:#ffd166;
   background:rgba(5,8,13,.72);padding:3px 7px;border-radius:6px;display:none;max-width:calc(100% - 90px);line-height:1.4}
 #patTxt.on{display:block}
-#zoom{position:absolute;left:8px;top:38%;z-index:4;display:flex;flex-direction:column;gap:6px}
-.zb{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(10,17,27,.88);color:var(--cyan);
-  font:600 20px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer}
-.zb:active{background:#0f2a30}.zb:focus-visible{outline:2px solid var(--orange)}
 #instalar{min-height:32px;font-size:13px;padding:0 10px;border-color:var(--cyan);color:var(--cyan)}
 #hoja{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
 #hoja.on,.hojaP.on{display:flex}
@@ -92,6 +88,18 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 .alF{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
 #alEnviar{border-color:var(--cyan);color:var(--cyan)}
 #listaBtn{min-height:32px;font-size:13px;padding:0 10px}
+.barra .chip[data-k=perfil][aria-pressed=true]{color:#c9a0ff;border-color:#c9a0ff;box-shadow:none}
+#compararBtn[aria-pressed=true],#pantallaBtn[aria-pressed=true]{color:#ffd166;border-color:#ffd166}
+#cmpTxt{color:#ffd166}
+/* Pantalla completa / modo foco: solo el gráfico y la barra de abajo */
+body.foco header,body.foco .precio,body.foco #monedas,body.foco #tfs{display:none}
+body.foco #zona{margin-top:0}
+/* En horizontal (móvil tumbado) se compacta la cabecera para dejar sitio al gráfico */
+@media (orientation:landscape) and (max-height:520px){
+  header{padding:4px 12px 2px}header img{width:22px;height:22px}
+  .precio{padding:0 12px 2px}#nombre{display:none}#ult{font-size:20px}
+  .fila{padding:2px 12px}.chip{min-height:30px}.barra{padding:4px 12px}.barra .chip{min-height:30px}
+}
 .barra .chip[data-k=bb][aria-pressed=true]{color:#8ab4ff;border-color:#8ab4ff;box-shadow:none}
 .barra .chip[data-k=macd][aria-pressed=true]{color:#ffd166;border-color:#ffd166;box-shadow:none}
 .barra .chip.herr[aria-pressed=true]{color:var(--orange);border-color:var(--orange);box-shadow:none}
@@ -124,7 +132,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <button class="chip" id="instalar" hidden>Instalar</button>
   </header>
   <div class="precio">
-    <div id="nombre">Bitcoin / USDT · Binance</div>
+    <div id="nombre"><span id="nombreTxt">Bitcoin / USDT · Binance</span> <span id="cmpTxt"></span></div>
     <div id="ult">—</div>
     <div id="var"></div>
     <div id="cuenta" title="Tiempo hasta el cierre de la vela"></div>
@@ -136,11 +144,6 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <div id="leyenda"></div>
     <div id="poolsTxt"></div>
     <div id="patTxt"></div>
-    <div id="zoom" aria-label="Zoom del precio">
-      <button class="zb" data-z="in" aria-label="Acercar precio">+</button>
-      <button class="zb" data-z="out" aria-label="Alejar precio">−</button>
-      <button class="zb" data-z="auto" aria-label="Ajuste automático">A</button>
-    </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="aviso"><div id="avisoTxt">No se pudo conectar con Binance.</div><button class="chip" id="reintentar">Reintentar</button></div>
   </div>
@@ -154,10 +157,14 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <button class="chip" data-k="rsi">RSI 14</button>
     <button class="chip" data-k="bb">Bollinger</button>
     <button class="chip" data-k="macd">MACD</button>
+    <button class="chip" data-k="perfil">Perfil vol.</button>
+    <button class="chip" id="compararBtn" aria-pressed="false">⇄ Comparar</button>
     <button class="chip" id="ajustesBtn" aria-label="Ajustes de indicadores">⚙</button>
     <button class="chip" id="alertaBtn">🔔 Alerta</button>
     <button class="chip herr" id="lineaBtn" aria-pressed="false">✏️ Línea</button>
     <button class="chip herr" id="medirBtn" aria-pressed="false">📏 Medir</button>
+    <button class="chip herr" id="tendBtn" aria-pressed="false">📐 Tendencia</button>
+    <button class="chip" id="pantallaBtn" aria-pressed="false" aria-label="Pantalla completa">⛶ Completa</button>
     <button class="chip" id="ir" data-k="ir" aria-pressed="false">Ir al final</button>
   </div>
 </div>
@@ -198,6 +205,12 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   <div id="listaFilas"></div>
   <p class="alP" id="listaEstado" style="font-size:12px"></p>
   <button class="chip" id="listaCerrar">Cerrar</button>
+</div></div>
+<div id="cmpHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="cmpHojaT"><div>
+  <h2 id="cmpHojaT">Comparar con…</h2>
+  <p class="alP">Las dos se dibujan en % desde la primera vela que se ve, para ver cuál sube o baja más.</p>
+  <div id="cmpFilas"></div>
+  <div class="alF"><button class="chip" id="cmpQuitar">Quitar comparación</button><button class="chip" id="cmpCerrar">Cerrar</button></div>
 </div></div>
 <div id="ajHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="ajHojaT"><div>
   <h2 id="ajHojaT">Ajustes de indicadores</h2>
@@ -258,7 +271,7 @@ const C = {bg:'#05080d',line:'#13202e',ink:'#d9e6f2',dim:'#7d8fa3',cyan:'#22e6d8
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('atlasMovil') || '{}'); } catch { return {}; } })();
 const CFG0 = {e20:20, e50:50, e200:200, rsi:14, bbN:20, bbK:2, mf:12, ms:26, mg:9};  // periodos normales
 const st = Object.assign({s:'BTCUSDT', tf:'1h', vol:true, e20:true, e50:true, e200:false, rsi:true, pools:false, pat:false,
-  bb:false, macd:false}, guardado);
+  bb:false, macd:false, perfil:false, cmp:null}, guardado);
 st.cfg = Object.assign({}, CFG0, guardado.cfg || {});
 const guardar = () => { try { localStorage.setItem('atlasMovil', JSON.stringify(st)); } catch {} };
 
@@ -335,6 +348,7 @@ const rsiDe = (n = 14) => { const out = []; let g = 0, p = 0;
 const volDe = () => D.map(d => ({time:d.time, value:d.volume, color: d.close >= d.open ? 'rgba(31,209,138,.45)' : 'rgba(255,77,106,.45)'}));
 let IND = {};
 let marcas = null;  // alertas enviadas, líneas y medida (se crea más abajo)
+let extras = null;  // tendencias, comparar, perfil de volumen y vista por moneda (más abajo)
 // Bollinger: media simple ± k desviaciones típicas (de la población, como TradingView).
 const bbDe = (n, k) => { const U = [], M = [], L = []; let s = 0, s2 = 0;
   D.forEach((d, i) => { s += d.close; s2 += d.close*d.close;
@@ -386,6 +400,7 @@ const pintar = (todo) => {
   leyenda(null);
   cabecera();
   if (marcas) marcas.revisar();
+  if (extras) extras.tras_pintar(todo);
 };
 const visibles = () => {
   for (const k in SERIES) SERIES[k].setData(on(k) ? IND[k] : []);
@@ -468,7 +483,7 @@ const cargar = async () => {
   // Precios con formato español (punto de miles, coma decimal) y los decimales de cada moneda.
   const pf = {priceFormat:{type:'custom', minMove:1/10**m.dec, formatter: v => fmt(v, m.dec)}};
   [velas, ema20, ema50, ema200].forEach(x => x.applyOptions(pf));
-  $('nombre').textContent = m.fut ? `${m.n} · Binance Futures · ${tfInfo()[0]}` : `${m.n} / USDT · Binance spot · ${tfInfo()[0]}`;
+  $('nombreTxt').textContent = m.fut ? `${m.n} · Binance Futures · ${tfInfo()[0]}` : `${m.n} / USDT · Binance spot · ${tfInfo()[0]}`;
   try {
     const [k, t] = await Promise.all([
       pedir(`${API(m).k}?symbol=${m.s}&interval=${st.tf}&limit=1000`),
@@ -476,6 +491,7 @@ const cargar = async () => {
     if (mi !== gen) return;
     D = k.map(aVela); sinMas = k.length < 1000;
     t24 = t ? {o:+t.openPrice} : null;
+    if (extras) extras.cargando();
     pintar(true); visibles();
     chart.timeScale().scrollToRealTime();
     conectar();
@@ -483,6 +499,7 @@ const cargar = async () => {
     chart.priceScale('right').setAutoScale(true);
     patrones.recalcular();
     marcas.pintarTodo(); marcas.revisar();
+    extras.cargado();
   } catch (e) {
     if (mi !== gen) return;
     estado('mal', 'Sin conexión');
@@ -785,23 +802,19 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 
 // --- Botones ---
 $('monedas').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === st.s) return;
-  st.s = b.dataset.s; guardar(); pintarBotones(); cargar(); });
+  extras.cambiarMoneda(b.dataset.s); });
 $('tfs').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b || b.dataset.tf === st.tf) return;
-  st.tf = b.dataset.tf; guardar(); pintarBotones(); cargar(); });
+  extras.guardarVista(); st.tf = b.dataset.tf; guardar(); pintarBotones(); cargar(); });
 $('ind').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return;
   if (b.id === 'ir') { chart.timeScale().scrollToRealTime(); return; }
   st[b.dataset.k] = !st[b.dataset.k]; guardar(); pintarBotones();
   if (b.dataset.k === 'pools') { st.pools ? pools.activar() : pools.apagar(); return; }
+  extras.guardarVista();
   if (b.dataset.k === 'pat') { patrones.recalcular(); return; }
+  if (b.dataset.k === 'perfil') { extras.repintar(); return; }
   visibles(); leyenda(null); });
 $('reintentar').addEventListener('click', () => cargar());
-// Zoom del precio (eje vertical). También se puede arrastrar el eje de precios arriba/abajo.
-$('zoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return;
-  const ps = chart.priceScale('right');
-  if (b.dataset.z === 'auto') { ps.setAutoScale(true); return; }
-  const r = ps.getVisibleRange(); if (!r) return;
-  const mid = (r.from + r.to)/2, half = (r.to - r.from)/2*(b.dataset.z === 'in' ? 0.75 : 1.33);
-  ps.setVisibleRange({from: mid - half, to: mid + half}); });
+// Zoom del precio: arrastrar el eje de precios arriba/abajo; doble toque en el eje vuelve al ajuste automático.
 
 // --- Alerta de precio desde el móvil: abre Telegram con «/alerta BTC 95000» para el bot de Atlas.
 // El PC de casa la guarda y avisa (no hay servidor ni secretos en esta página). El nombre del bot se
@@ -1021,7 +1034,7 @@ marcas = (() => {
   $('listaBtn').addEventListener('click', () => { pintarFilas({}); $('listaEstado').textContent = 'Cargando…';
     $('listaHoja').classList.add('on'); refrescar(); clearInterval(timer); timer = setInterval(refrescar, 10000); });
   $('listaFilas').addEventListener('click', e => { const b = e.target.closest('[data-lista]'); if (!b) return;
-    cerrarLista(); if (b.dataset.lista !== st.s) { st.s = b.dataset.lista; guardar(); pintarBotones(); cargar(); } });
+    cerrarLista(); if (b.dataset.lista !== st.s) extras.cambiarMoneda(b.dataset.lista); });
   $('listaCerrar').addEventListener('click', cerrarLista);
   $('listaHoja').addEventListener('click', e => { if (e.target.id === 'listaHoja') cerrarLista(); });
 })();
@@ -1046,6 +1059,182 @@ marcas = (() => {
   });
   $('ajCerrar').addEventListener('click', () => $('ajHoja').classList.remove('on'));
   $('ajHoja').addEventListener('click', e => { if (e.target.id === 'ajHoja') $('ajHoja').classList.remove('on'); });
+})();
+
+// ============================================================================
+// EXTRAS (10-12-2026): pantalla completa, líneas de tendencia, comparar dos monedas en %,
+// perfil de volumen de lo visible y vista recordada por moneda (temporalidad, indicadores y zoom).
+// Todo se guarda solo en este móvil.
+// ============================================================================
+extras = (() => {
+  const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') ?? d; } catch { return d; } };
+  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const segTf = () => tfInfo()[2]/1000;
+
+  // --- Índice lógico (con decimales) de un instante: sirve en cualquier temporalidad y fuera del rango cargado.
+  const indiceDe = t => {
+    if (!D.length) return null; const n = D.length, paso = segTf();
+    if (t >= D[n-1].time) return n - 1 + (t - D[n-1].time)/paso;
+    if (t <= D[0].time) return (t - D[0].time)/paso;
+    let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (D[m].time <= t) a = m; else b = m; }
+    return a + (t - D[a].time)/Math.max(1, D[b].time - D[a].time)*(b - a);
+  };
+  const xDe = (ts, i) => { const a = Math.floor(i), x0 = ts.logicalToCoordinate(a), x1 = ts.logicalToCoordinate(a + 1);
+    return x0 == null || x1 == null ? null : x0 + (x1 - x0)*(i - a); };
+
+  // ---------------------------------------------------------------- PANTALLA COMPLETA
+  const foco = on => {
+    document.body.classList.toggle('foco', on); $('pantallaBtn').setAttribute('aria-pressed', on);
+    if (on) {
+      const el = document.documentElement;
+      (el.requestFullscreen ? el.requestFullscreen({navigationUI:'hide'}) : Promise.reject()).then(() => {
+        try { screen.orientation.lock('landscape').catch(() => {}); } catch {} }).catch(() => {});  // iPhone: solo modo foco
+    } else if (document.fullscreenElement) {
+      try { screen.orientation.unlock(); } catch {} document.exitFullscreen().catch(() => {});
+    }
+  };
+  $('pantallaBtn').addEventListener('click', () => foco(!document.body.classList.contains('foco')));
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('foco')) foco(false); });
+
+  // ---------------------------------------------------------------- LÍNEAS DE TENDENCIA
+  // Se guardan por moneda con tiempo y precio: valen en todas las temporalidades. Se prolongan hacia la derecha.
+  let TEND = leer('atlasTendencias', {}), tendModo = false, tendA = null;
+  const prim = { attached(p) { this.req = p.requestUpdate; }, detached() {}, updateAllViews() {}, paneViews() { return [vista]; } };
+  const repintar = () => { if (prim.req) prim.req(); };
+  const segmento = (ts, l) => { const i1 = indiceDe(l.t1), i2 = indiceDe(l.t2); if (i1 == null) return null;
+    const x1 = xDe(ts, i1), x2 = xDe(ts, i2), y1 = velas.priceToCoordinate(l.p1), y2 = velas.priceToCoordinate(l.p2);
+    return x1 == null || x2 == null || y1 == null || y2 == null ? null : [x1, y1, x2, y2]; };
+  const vista = { zOrder: () => 'top', renderer: () => ({ draw(target) {
+    target.useBitmapCoordinateSpace(({context: ctx, mediaSize, horizontalPixelRatio: hr, verticalPixelRatio: vr}) => {
+      const ts = chart.timeScale();
+      if (st.perfil) dibujarPerfil(ctx, mediaSize, hr, vr, ts);
+      ctx.save(); ctx.lineWidth = 1.6*hr; ctx.strokeStyle = '#ffd166';
+      for (const l of TEND[st.s] || []) { const sg = segmento(ts, l); if (!sg) continue; const [x1, y1, x2, y2] = sg;
+        ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(x1*hr, y1*vr); ctx.lineTo(x2*hr, y2*vr); ctx.stroke();
+        if (x2 !== x1) { const xe = mediaSize.width, ye = y2 + (y2 - y1)/(x2 - x1)*(xe - x2);  // prolongación
+          ctx.setLineDash([5*hr, 4*hr]); ctx.beginPath(); ctx.moveTo(x2*hr, y2*vr); ctx.lineTo(xe*hr, ye*vr); ctx.stroke(); } }
+      if (tendA) { const i = indiceDe(tendA.t), x = i == null ? null : xDe(ts, i), y = velas.priceToCoordinate(tendA.p);
+        if (x != null && y != null) { ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x*hr, y*vr, 4*hr, 0, 7); ctx.fill(); } }
+      ctx.restore();
+    });
+  } }) };
+  velas.attachPrimitive(prim);
+  const tiempoDe = p => { if (p.logical == null || !D.length) return null; const n = D.length;
+    return D[n-1].time + (p.logical - (n - 1))*segTf(); };
+  const distancia = (px, py, [x1, y1, x2, y2]) => { const dx = x2 - x1, dy = y2 - y1, L = dx*dx + dy*dy;
+    let u = L ? ((px - x1)*dx + (py - y1)*dy)/L : 0; u = Math.max(0, u);  // la prolongación también cuenta
+    return Math.hypot(px - (x1 + u*dx), py - (y1 + u*dy)); };
+  $('tendBtn').addEventListener('click', () => {
+    tendModo = !tendModo; tendA = null; $('tendBtn').setAttribute('aria-pressed', tendModo); repintar();
+    if (tendModo) marcas.toast('Toca el primer punto de la línea (o toca una línea para quitarla).', 0); else $('toast').classList.remove('on'); });
+  chart.subscribeClick(p => {
+    if (!tendModo || !p.point || (p.paneIndex != null && p.paneIndex !== 0)) return;
+    const precio = velas.coordinateToPrice(p.point.y), t = tiempoDe(p); if (precio == null || t == null) return;
+    const lista = TEND[st.s] || (TEND[st.s] = []), ts = chart.timeScale();
+    if (!tendA) {
+      const cerca = lista.findIndex(l => { const sg = segmento(ts, l); return sg && distancia(p.point.x, p.point.y, sg) < 12; });
+      if (cerca >= 0) { lista.splice(cerca, 1); escribir('atlasTendencias', TEND); tendModo = false;
+        $('tendBtn').setAttribute('aria-pressed', false); marcas.toast('Línea de tendencia quitada.'); repintar(); return; }
+      tendA = {t, p:precio}; marcas.toast('Ahora toca el segundo punto.', 0); repintar(); return;
+    }
+    if (Math.abs(t - tendA.t) < segTf()/2) { marcas.toast('Toca un punto en otra vela.', 0); return; }
+    const [a, b] = t > tendA.t ? [tendA, {t, p:precio}] : [{t, p:precio}, tendA];
+    lista.push({t1:a.t, p1:a.p, t2:b.t, p2:b.p}); escribir('atlasTendencias', TEND);
+    tendA = null; tendModo = false; $('tendBtn').setAttribute('aria-pressed', false); marcas.toast('Línea de tendencia puesta.'); repintar();
+  });
+
+  // ---------------------------------------------------------------- PERFIL DE VOLUMEN (lo visible)
+  // Volumen de cada vela repartido entre los precios que tocó; comprador (taker buy) y vendedor. POC = precio con más
+  // volumen; zona de valor = 70 % del volumen alrededor del POC. A la izquierda, para no pisar el perfil de los Pools.
+  const BINS = 48;
+  function dibujarPerfil(ctx, mediaSize, hr, vr, ts) {
+    const r = ts.getVisibleLogicalRange(); if (!r || !D.length) return;
+    const a = Math.max(0, Math.ceil(r.from)), b = Math.min(D.length - 1, Math.floor(r.to)); if (b - a < 5) return;
+    let lo = Infinity, hi = -Infinity; for (let i = a; i <= b; i++) { lo = Math.min(lo, D[i].low); hi = Math.max(hi, D[i].high); }
+    if (!(hi > lo)) return;
+    const paso = (hi - lo)/BINS, cmp = new Float64Array(BINS), ven = new Float64Array(BINS);
+    for (let i = a; i <= b; i++) { const d = D[i], v = Math.max(0, d.volume || 0); if (!v) continue;
+      const compra = isFinite(d.vtb) ? Math.min(Math.max(d.vtb, 0), v) : v/2;
+      const f1 = Math.min(BINS - 1, Math.floor((d.low - lo)/paso)), f2 = Math.min(BINS - 1, Math.floor((d.high - lo)/paso)), k = f2 - f1 + 1;
+      for (let f = f1; f <= f2; f++) { cmp[f] += compra/k; ven[f] += (v - compra)/k; } }
+    let poc = 0, tot = 0, mx = 0; for (let f = 0; f < BINS; f++) { const t = cmp[f] + ven[f]; tot += t; if (t > mx) { mx = t; poc = f; } }
+    if (!(mx > 0)) return;
+    let va1 = poc, va2 = poc, acc = cmp[poc] + ven[poc];  // zona de valor del 70 %
+    while (acc < tot*0.7 && (va1 > 0 || va2 < BINS - 1)) { const ab = va1 > 0 ? cmp[va1-1] + ven[va1-1] : -1, ar = va2 < BINS - 1 ? cmp[va2+1] + ven[va2+1] : -1;
+      if (ar >= ab) acc += cmp[++va2] + ven[va2]; else acc += cmp[--va1] + ven[va1]; }
+    const W = Math.min(120, mediaSize.width*0.3);
+    for (let f = 0; f < BINS; f++) { const y1 = velas.priceToCoordinate(lo + (f + 1)*paso), y2 = velas.priceToCoordinate(lo + f*paso);
+      if (y1 == null || y2 == null) continue; const h = Math.max(1, (y2 - y1) - 1), dentro = f >= va1 && f <= va2;
+      const wc = cmp[f]/mx*W, wv = ven[f]/mx*W;
+      ctx.fillStyle = f === poc ? 'rgba(255,181,71,.75)' : dentro ? 'rgba(34,230,216,.42)' : 'rgba(34,230,216,.2)';
+      ctx.fillRect(0, Math.round(y1*vr), Math.round(wc*hr), Math.round(h*vr));
+      ctx.fillStyle = f === poc ? 'rgba(255,181,71,.5)' : dentro ? 'rgba(255,77,106,.38)' : 'rgba(255,77,106,.18)';
+      ctx.fillRect(Math.round(wc*hr), Math.round(y1*vr), Math.round(wv*hr), Math.round(h*vr)); }
+    const yP = velas.priceToCoordinate(lo + (poc + 0.5)*paso);
+    if (yP != null) { ctx.save(); ctx.strokeStyle = 'rgba(255,181,71,.8)'; ctx.setLineDash([4*hr, 4*hr]); ctx.lineWidth = hr;
+      ctx.beginPath(); ctx.moveTo(0, yP*vr); ctx.lineTo(mediaSize.width*hr, yP*vr); ctx.stroke();
+      ctx.fillStyle = '#ffb547'; ctx.font = `${Math.round(10*vr)}px "Segoe UI",system-ui,sans-serif`;
+      ctx.fillText(`POC ${fmt(lo + (poc + 0.5)*paso, moneda().dec)}`, (W + 4)*hr, (yP - 3)*vr); ctx.restore(); }
+  }
+
+  // ---------------------------------------------------------------- COMPARAR DOS MONEDAS EN %
+  const cmpS = chart.addSeries(LW.LineSeries, {color:'#ffd166', lineWidth:1.5, priceLineVisible:false, lastValueVisible:true,
+    crosshairMarkerVisible:false, priceFormat:{type:'custom', minMove:1e-8, formatter: v => fmt(v, 2)}});
+  let cmpTimer = null, cmpGen = 0;
+  const cmpCargar = async () => {
+    clearInterval(cmpTimer); const mi = ++cmpGen;
+    const otra = MONEDAS.find(m => m.s === st.cmp);
+    if (!otra || otra.s === st.s) { cmpS.setData([]); chart.priceScale('right').applyOptions({mode: LW.PriceScaleMode.Normal});
+      $('cmpTxt').textContent = ''; $('compararBtn').setAttribute('aria-pressed', false); return; }
+    $('compararBtn').setAttribute('aria-pressed', true);
+    chart.priceScale('right').applyOptions({mode: LW.PriceScaleMode.Percentage});
+    const traer = async (n) => { const k = await pedir(`${API(otra).k}?symbol=${otra.s}&interval=${st.tf}&limit=${n}`, API(otra).bases);
+      return k.map(x => ({time: x[0]/1000, value: +x[4]})); };
+    try { const datos = await traer(1000); if (mi !== cmpGen) return;
+      const desde = D.length ? D[0].time : 0; cmpS.setData(datos.filter(x => x.time >= desde));
+      $('cmpTxt').textContent = `· vs ${otra.t} (amarillo) en %`;
+      cmpTimer = setInterval(async () => { try { const u = await traer(2); if (mi !== cmpGen) return; u.forEach(x => cmpS.update(x)); } catch {} }, 30000);
+    } catch { $('cmpTxt').textContent = `· no se pudo cargar ${otra.t}`; }
+  };
+  const cerrarCmp = () => $('cmpHoja').classList.remove('on');
+  $('compararBtn').addEventListener('click', () => {
+    $('cmpFilas').innerHTML = MONEDAS.filter(m => m.s !== st.s).map(m =>
+      `<button class="fil${m.s === st.cmp ? ' sel' : ''}" data-cmp="${m.s}"><b>${m.t}</b><span>${m.n}</span></button>`).join('');
+    $('cmpHoja').classList.add('on'); });
+  $('cmpFilas').addEventListener('click', e => { const b = e.target.closest('[data-cmp]'); if (!b) return;
+    st.cmp = b.dataset.cmp; guardar(); cerrarCmp(); cmpCargar(); });
+  $('cmpQuitar').addEventListener('click', () => { st.cmp = null; guardar(); cerrarCmp(); cmpCargar(); });
+  $('cmpCerrar').addEventListener('click', cerrarCmp);
+  $('cmpHoja').addEventListener('click', e => { if (e.target.id === 'cmpHoja') cerrarCmp(); });
+
+  // ---------------------------------------------------------------- VISTA RECORDADA POR MONEDA
+  // Temporalidad, indicadores encendidos y zoom (ancho visible y distancia al final) de cada moneda y temporalidad.
+  const IND_K = ['vol', 'e20', 'e50', 'e200', 'rsi', 'bb', 'macd', 'perfil', 'pools', 'pat'];
+  let VISTAS = leer('atlasVistas', {}), listo = false, tGuardar = null;
+  const guardarVista = () => {
+    if (!listo || !D.length) return;
+    const v = VISTAS[st.s] || (VISTAS[st.s] = {}); v.tf = st.tf; v.ind = {}; IND_K.forEach(k => { v.ind[k] = !!st[k]; });
+    const r = chart.timeScale().getVisibleLogicalRange();
+    if (r && !st.pools) { v.zoom = v.zoom || {}; v.zoom[st.tf] = {ancho: r.to - r.from, fin: (D.length - 1) - r.to}; }
+    escribir('atlasVistas', VISTAS);
+  };
+  chart.timeScale().subscribeVisibleLogicalRangeChange(() => { clearTimeout(tGuardar); tGuardar = setTimeout(guardarVista, 800); repintar(); });
+  const cambiarMoneda = sym => {
+    guardarVista(); st.s = sym; const v = VISTAS[sym];
+    if (v) { if (v.tf && TFS.some(t => t[1] === v.tf)) st.tf = v.tf; if (v.ind) IND_K.forEach(k => { if (k in v.ind) st[k] = v.ind[k]; }); }
+    if (st.cmp === sym) st.cmp = null;
+    guardar(); pintarBotones(); cargar(); };
+  const cargado = () => {
+    const z = (VISTAS[st.s] && VISTAS[st.s].zoom || {})[st.tf];
+    if (z && !st.pools && D.length) { const to = (D.length - 1) - Math.max(-20, Math.min(z.fin, D.length - 10));
+      chart.timeScale().setVisibleLogicalRange({from: to - Math.max(20, z.ancho), to}); }
+    listo = true; cmpCargar(); repintar();
+  };
+  return {
+    cambiarMoneda, guardarVista, repintar, cargado,
+    cargando: () => { listo = false; tendA = null; },
+    tras_pintar: () => repintar(),
+  };
 })();
 
 pintarBotones();
