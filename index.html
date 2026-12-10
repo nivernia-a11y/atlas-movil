@@ -69,10 +69,6 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 #patTxt{position:absolute;left:8px;top:calc(var(--ley,48px) + var(--pools,0px));z-index:3;pointer-events:auto;cursor:pointer;border:1px solid rgba(255,209,102,.35);font-size:11.5px;color:#ffd166;
   background:rgba(5,8,13,.72);padding:3px 7px;border-radius:6px;display:none;max-width:calc(100% - 90px);line-height:1.4}
 #patTxt.on{display:block}
-#zoom{position:absolute;left:8px;top:38%;z-index:4;display:flex;flex-direction:column;gap:6px}
-.zb{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(10,17,27,.88);color:var(--cyan);
-  font:600 20px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer}
-.zb:active{background:#0f2a30}.zb:focus-visible{outline:2px solid var(--orange)}
 #instalar{min-height:32px;font-size:13px;padding:0 10px;border-color:var(--cyan);color:var(--cyan)}
 #hoja{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
 #hoja.on,.hojaP.on{display:flex}
@@ -136,11 +132,6 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <div id="leyenda"></div>
     <div id="poolsTxt"></div>
     <div id="patTxt"></div>
-    <div id="zoom" aria-label="Zoom del precio">
-      <button class="zb" data-z="in" aria-label="Acercar precio">+</button>
-      <button class="zb" data-z="out" aria-label="Alejar precio">−</button>
-      <button class="zb" data-z="auto" aria-label="Ajuste automático">A</button>
-    </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="aviso"><div id="avisoTxt">No se pudo conectar con Binance.</div><button class="chip" id="reintentar">Reintentar</button></div>
   </div>
@@ -795,13 +786,7 @@ $('ind').addEventListener('click', e => { const b = e.target.closest('[data-k]')
   if (b.dataset.k === 'pat') { patrones.recalcular(); return; }
   visibles(); leyenda(null); });
 $('reintentar').addEventListener('click', () => cargar());
-// Zoom del precio (eje vertical). También se puede arrastrar el eje de precios arriba/abajo.
-$('zoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return;
-  const ps = chart.priceScale('right');
-  if (b.dataset.z === 'auto') { ps.setAutoScale(true); return; }
-  const r = ps.getVisibleRange(); if (!r) return;
-  const mid = (r.from + r.to)/2, half = (r.to - r.from)/2*(b.dataset.z === 'in' ? 0.75 : 1.33);
-  ps.setVisibleRange({from: mid - half, to: mid + half}); });
+// Zoom del precio: arrastrar el eje de precios arriba/abajo; doble toque en el eje vuelve al ajuste automático.
 
 // --- Alerta de precio desde el móvil: abre Telegram con «/alerta BTC 95000» para el bot de Atlas.
 // El PC de casa la guarda y avisa (no hay servidor ni secretos en esta página). El nombre del bot se
