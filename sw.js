@@ -1,7 +1,7 @@
 // Service worker mínimo: permite instalar Atlas como app.
 // Ficheros propios: primero la red (siempre la última versión), si no hay red, la copia guardada.
 // Los datos de Binance NO se tocan ni se guardan.
-const CACHE = 'atlas-movil-v6';
+const CACHE = 'atlas-movil-v7';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

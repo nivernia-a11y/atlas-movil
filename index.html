@@ -74,9 +74,9 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   font:600 20px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer}
 .zb:active{background:#0f2a30}.zb:focus-visible{outline:2px solid var(--orange)}
 #instalar{min-height:32px;font-size:13px;padding:0 10px;border-color:var(--cyan);color:var(--cyan)}
-#hoja{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
+#hoja{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
 #hoja.on,.hojaP.on{display:flex}
-.hojaP{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
+.hojaP{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
 #hoja>div,.hojaP>div{max-height:80dvh;overflow:auto;width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;
   padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(34,230,216,.15)}
 #patDet p{margin:0 0 10px;font-size:14px;color:var(--ink)}#patDet b{color:#ffd166}
@@ -91,6 +91,23 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   background:#0a111b;color:var(--ink);font:500 17px/1.2 "Segoe UI",system-ui,sans-serif}
 .alF{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
 #alEnviar{border-color:var(--cyan);color:var(--cyan)}
+#listaBtn{min-height:32px;font-size:13px;padding:0 10px}
+.barra .chip[data-k=bb][aria-pressed=true]{color:#8ab4ff;border-color:#8ab4ff;box-shadow:none}
+.barra .chip[data-k=macd][aria-pressed=true]{color:#ffd166;border-color:#ffd166;box-shadow:none}
+.barra .chip.herr[aria-pressed=true]{color:var(--orange);border-color:var(--orange);box-shadow:none}
+#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;display:none;max-width:calc(100% - 24px);
+  background:rgba(10,17,27,.95);border:1px solid var(--orange);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;
+  text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
+#toast.on{display:block}
+.fil{display:flex;align-items:center;gap:10px;width:100%;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;
+  color:var(--ink);font:inherit;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
+.fil b{flex:1}.fil span{min-width:72px;text-align:right}.fil.sel b{color:var(--cyan)}
+.alLoc{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.alLoc span{flex:1}.alLoc .chip{min-height:30px;min-width:36px;padding:0 8px}
+.ajG{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:0 0 8px}
+.ajG label{font-size:13px;color:var(--dim)}
+.ajG input{display:block;width:100%;margin-top:3px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0a111b;
+  color:var(--ink);font:500 16px/1.2 "Segoe UI",system-ui,sans-serif}
 .alL[hidden],#alRsi[hidden]{display:none!important}
 .alC{display:flex;gap:8px;align-items:center;margin:0 0 10px;color:var(--ink);font-size:14px}
 .alC input{width:20px;height:20px;accent-color:var(--cyan)}
@@ -103,6 +120,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <img src="icon-180.png" alt="">
     <div class="brand">ATLAS TERMINAL<small>by JAR</small></div>
     <div id="estado" role="status"><i></i><span>Conectando…</span></div>
+    <button class="chip" id="listaBtn" aria-label="Lista de monedas">☰ Lista</button>
     <button class="chip" id="instalar" hidden>Instalar</button>
   </header>
   <div class="precio">
@@ -123,6 +141,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
       <button class="zb" data-z="out" aria-label="Alejar precio">−</button>
       <button class="zb" data-z="auto" aria-label="Ajuste automático">A</button>
     </div>
+    <div id="toast" role="status" aria-live="polite"></div>
     <div id="aviso"><div id="avisoTxt">No se pudo conectar con Binance.</div><button class="chip" id="reintentar">Reintentar</button></div>
   </div>
   <div class="barra" id="ind">
@@ -133,7 +152,12 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <button class="chip" data-k="e50">EMA 50</button>
     <button class="chip" data-k="e200">EMA 200</button>
     <button class="chip" data-k="rsi">RSI 14</button>
+    <button class="chip" data-k="bb">Bollinger</button>
+    <button class="chip" data-k="macd">MACD</button>
+    <button class="chip" id="ajustesBtn" aria-label="Ajustes de indicadores">⚙</button>
     <button class="chip" id="alertaBtn">🔔 Alerta</button>
+    <button class="chip herr" id="lineaBtn" aria-pressed="false">✏️ Línea</button>
+    <button class="chip herr" id="medirBtn" aria-pressed="false">📏 Medir</button>
     <button class="chip" id="ir" data-k="ir" aria-pressed="false">Ir al final</button>
   </div>
 </div>
@@ -164,9 +188,36 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <button class="chip" id="alCerrar">Cerrar</button>
   </div>
   <p class="alP" id="alMsg"></p>
+  <div id="alLocales"></div>
   <p class="alP" style="font-size:12px">Se abre Telegram con la orden escrita: pulsa enviar. La guarda Atlas en el PC de casa y te avisa
     (con el PC encendido y Atlas abierto). El RSI se mira al cerrar cada vela. Truco: toca el gráfico (o el panel del RSI) a la altura
     que quieras antes de pulsar «Alerta».</p>
+</div></div>
+<div id="listaHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="listaHojaT"><div>
+  <h2 id="listaHojaT">Monedas</h2>
+  <div id="listaFilas"></div>
+  <p class="alP" id="listaEstado" style="font-size:12px"></p>
+  <button class="chip" id="listaCerrar">Cerrar</button>
+</div></div>
+<div id="ajHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="ajHojaT"><div>
+  <h2 id="ajHojaT">Ajustes de indicadores</h2>
+  <div class="ajG">
+    <label>EMA rápida <input id="ajE1" inputmode="numeric"></label>
+    <label>EMA media <input id="ajE2" inputmode="numeric"></label>
+    <label>EMA lenta <input id="ajE3" inputmode="numeric"></label>
+    <label>RSI <input id="ajRsi" inputmode="numeric"></label>
+    <label>Bollinger periodo <input id="ajBbN" inputmode="numeric"></label>
+    <label>Bollinger desviaciones <input id="ajBbK" inputmode="decimal"></label>
+    <label>MACD rápida <input id="ajMf" inputmode="numeric"></label>
+    <label>MACD lenta <input id="ajMs" inputmode="numeric"></label>
+    <label>MACD señal <input id="ajMg" inputmode="numeric"></label>
+  </div>
+  <p class="alP" id="ajMsg" style="font-size:12px">Solo cambia lo que ves en este móvil. Las alertas de RSI de Atlas usan siempre RSI 14.</p>
+  <div class="alF">
+    <button class="chip" id="ajGuardar">Guardar</button>
+    <button class="chip" id="ajDefecto">Valores normales</button>
+    <button class="chip" id="ajCerrar">Cerrar</button>
+  </div>
 </div></div>
 <div id="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaT"><div>
   <h2 id="hojaT">Instalar Atlas en el móvil</h2>
@@ -205,7 +256,10 @@ const C = {bg:'#05080d',line:'#13202e',ink:'#d9e6f2',dim:'#7d8fa3',cyan:'#22e6d8
 
 // Preferencias recordadas solo en este móvil.
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('atlasMovil') || '{}'); } catch { return {}; } })();
-const st = Object.assign({s:'BTCUSDT', tf:'1h', vol:true, e20:true, e50:true, e200:false, rsi:true, pools:false, pat:false}, guardado);
+const CFG0 = {e20:20, e50:50, e200:200, rsi:14, bbN:20, bbK:2, mf:12, ms:26, mg:9};  // periodos normales
+const st = Object.assign({s:'BTCUSDT', tf:'1h', vol:true, e20:true, e50:true, e200:false, rsi:true, pools:false, pat:false,
+  bb:false, macd:false}, guardado);
+st.cfg = Object.assign({}, CFG0, guardado.cfg || {});
 const guardar = () => { try { localStorage.setItem('atlasMovil', JSON.stringify(st)); } catch {} };
 
 const $ = id => document.getElementById(id);
@@ -221,6 +275,8 @@ const pintarBotones = () => {
   document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === st.s));
   document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tf === st.tf));
   document.querySelectorAll('#ind [data-k]:not(#ir)').forEach(b => b.setAttribute('aria-pressed', !!st[b.dataset.k]));
+  const c = st.cfg, et = {e20:`EMA ${c.e20}`, e50:`EMA ${c.e50}`, e200:`EMA ${c.e200}`, rsi:`RSI ${c.rsi}`};
+  for (const k in et) { const b = document.querySelector(`#ind [data-k=${k}]`); if (b) b.textContent = et[k]; }
 };
 
 // Hora local del móvil (España) en los ejes y en la cruceta.
@@ -278,8 +334,43 @@ const rsiDe = (n = 14) => { const out = []; let g = 0, p = 0;
   return out; };
 const volDe = () => D.map(d => ({time:d.time, value:d.volume, color: d.close >= d.open ? 'rgba(31,209,138,.45)' : 'rgba(255,77,106,.45)'}));
 let IND = {};
-const calcular = () => { IND = {vol:volDe(), e20:emaDe(20), e50:emaDe(50), e200:emaDe(200), rsi:rsiDe(14)}; };
-const SERIES = {vol:volumen, e20:ema20, e50:ema50, e200:ema200, rsi};
+let marcas = null;  // alertas enviadas, líneas y medida (se crea más abajo)
+// Bollinger: media simple ± k desviaciones típicas (de la población, como TradingView).
+const bbDe = (n, k) => { const U = [], M = [], L = []; let s = 0, s2 = 0;
+  D.forEach((d, i) => { s += d.close; s2 += d.close*d.close;
+    if (i >= n) { const o = D[i-n].close; s -= o; s2 -= o*o; }
+    if (i < n - 1) { U.push({time:d.time}); M.push({time:d.time}); L.push({time:d.time}); return; }
+    const m = s/n, sd = Math.sqrt(Math.max(s2/n - m*m, 0));
+    U.push({time:d.time, value:m + k*sd}); M.push({time:d.time, value:m}); L.push({time:d.time, value:m - k*sd}); });
+  return {U, M, L}; };
+// MACD: EMA rápida − EMA lenta, señal = EMA de la línea MACD, histograma = diferencia.
+const emaSerie = (vals, n) => { const k = 2/(n+1), out = []; let e = null, s = 0, c = 0;
+  vals.forEach(v => { if (v == null) { out.push(null); return; } c++;
+    if (c < n) { s += v; out.push(null); } else if (c === n) { s += v; e = s/n; out.push(e); } else { e = v*k + e*(1-k); out.push(e); } });
+  return out; };
+const macdDe = (f, sl, g) => { const c = D.map(d => d.close), a = emaSerie(c, f), b = emaSerie(c, sl);
+  const m = a.map((x, i) => x == null || b[i] == null ? null : x - b[i]), s = emaSerie(m, g);
+  const L = [], S = [], H = [];
+  D.forEach((d, i) => { const t = d.time;
+    L.push(m[i] == null ? {time:t} : {time:t, value:m[i]}); S.push(s[i] == null ? {time:t} : {time:t, value:s[i]});
+    const h = m[i] != null && s[i] != null ? m[i] - s[i] : null;
+    H.push(h == null ? {time:t} : {time:t, value:h, color: h >= 0 ? 'rgba(31,209,138,.6)' : 'rgba(255,77,106,.6)'}); });
+  return {L, S, H}; };
+const calcular = () => { const c = st.cfg, bb = bbDe(c.bbN, c.bbK), md = macdDe(c.mf, c.ms, c.mg);
+  IND = {vol:volDe(), e20:emaDe(c.e20), e50:emaDe(c.e50), e200:emaDe(c.e200), rsi:rsiDe(c.rsi),
+    bbU:bb.U, bbM:bb.M, bbL:bb.L, mH:md.H, mL:md.L, mS:md.S}; };
+// Bollinger en el gráfico principal; MACD en un panel propio debajo del RSI.
+const bbLinea = (color, estilo) => ({color, lineWidth:1, lineStyle:estilo, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false});
+const bbU = chart.addSeries(LW.LineSeries, bbLinea('rgba(138,180,255,.8)', LW.LineStyle.Solid));
+const bbM = chart.addSeries(LW.LineSeries, bbLinea('rgba(138,180,255,.5)', LW.LineStyle.Dashed));
+const bbL = chart.addSeries(LW.LineSeries, bbLinea('rgba(138,180,255,.8)', LW.LineStyle.Solid));
+const fmtM = {type:'custom', minMove:1e-8, formatter: v => fmt(v, Math.abs(v) >= 100 ? 1 : Math.abs(v) >= 1 ? 3 : 5)};
+const mH = chart.addSeries(LW.HistogramSeries, {priceLineVisible:false, lastValueVisible:false, priceFormat:fmtM}, 2);
+const mL = chart.addSeries(LW.LineSeries, {color:C.cyan, lineWidth:1.5, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, priceFormat:fmtM}, 2);
+const mS = chart.addSeries(LW.LineSeries, {color:C.orange, lineWidth:1.5, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, priceFormat:fmtM}, 2);
+const SERIES = {vol:volumen, e20:ema20, e50:ema50, e200:ema200, rsi, bbU, bbM, bbL, mH, mL, mS};
+const GRUPO = {bbU:'bb', bbM:'bb', bbL:'bb', mH:'macd', mL:'macd', mS:'macd'};
+const on = k => !!st[GRUPO[k] || k];  // ¿está encendido el indicador de esta serie?
 
 // Pinta todo (completo) o solo la última vela (actualización en directo).
 const pintar = (todo) => {
@@ -287,19 +378,21 @@ const pintar = (todo) => {
   const last = D[D.length-1];
   if (todo) {
     velas.setData(D);
-    for (const k in SERIES) SERIES[k].setData(st[k] ? IND[k] : []);
+    for (const k in SERIES) SERIES[k].setData(on(k) ? IND[k] : []);
   } else if (last) {
     velas.update(last);
-    for (const k in SERIES) if (st[k]) SERIES[k].update(IND[k][IND[k].length-1]);
+    for (const k in SERIES) if (on(k)) SERIES[k].update(IND[k][IND[k].length-1]);
   }
   leyenda(null);
   cabecera();
+  if (marcas) marcas.revisar();
 };
 const visibles = () => {
-  for (const k in SERIES) SERIES[k].setData(st[k] ? IND[k] : []);
-  // Si el RSI está apagado, su panel se encoge al mínimo.
+  for (const k in SERIES) SERIES[k].setData(on(k) ? IND[k] : []);
+  // Si el RSI o el MACD están apagados, su panel se encoge al mínimo.
   const panes = chart.panes();
   if (panes[1]) panes[1].setStretchFactor(st.rsi ? 0.28 : 0.0001);
+  if (panes[2]) panes[2].setStretchFactor(st.macd ? 0.28 : 0.0001);
   if (panes[0]) panes[0].setStretchFactor(1);
 };
 
@@ -315,10 +408,13 @@ const leyenda = (p) => {
   const r = IND.rsi && IND.rsi[i] && IND.rsi[i].value != null ? fmt(IND.rsi[i].value, 1) : '—';
   let h = `A <b>${fmt(d.open,m.dec)}</b> M <b>${fmt(d.high,m.dec)}</b> m <b>${fmt(d.low,m.dec)}</b> C <b style="color:${col}">${fmt(d.close,m.dec)}</b> <span style="color:${col}">${pc>=0?'+':''}${fmt(pc,2)} %</span><br>`;
   h += `Vol <b>${fmtVol(d.volume)}</b>`;
-  if (st.e20) h += ` · <span class="e20">EMA20 ${v('e20')}</span>`;
-  if (st.e50) h += ` · <span class="e50">EMA50 ${v('e50')}</span>`;
-  if (st.e200) h += ` · <span class="e200">EMA200 ${v('e200')}</span>`;
-  if (st.rsi) h += ` · RSI ${r}`;
+  const c = st.cfg, n = (k, dd) => IND[k] && IND[k][i] && IND[k][i].value != null ? fmt(IND[k][i].value, dd) : '—';
+  if (st.e20) h += ` · <span class="e20">EMA${c.e20} ${v('e20')}</span>`;
+  if (st.e50) h += ` · <span class="e50">EMA${c.e50} ${v('e50')}</span>`;
+  if (st.e200) h += ` · <span class="e200">EMA${c.e200} ${v('e200')}</span>`;
+  if (st.rsi) h += ` · RSI${c.rsi} ${r}`;
+  if (st.bb) h += ` · <span style="color:#8ab4ff">BB ${v('bbU')} / ${v('bbL')}</span>`;
+  if (st.macd) { const dm = Math.abs(D[i].close) >= 100 ? 1 : 4; h += ` · <span style="color:#ffd166">MACD ${n('mL', dm)} · señal ${n('mS', dm)}</span>`; }
   $('leyenda').innerHTML = h;  // solo números formateados: no entra texto externo
   document.documentElement.style.setProperty('--ley', ($('leyenda').offsetHeight + 10) + 'px');
 };
@@ -386,6 +482,7 @@ const cargar = async () => {
     if (st.pools) pools.activar(); else pools.apagar();
     chart.priceScale('right').setAutoScale(true);
     patrones.recalcular();
+    marcas.pintarTodo(); marcas.revisar();
   } catch (e) {
     if (mi !== gen) return;
     estado('mal', 'Sin conexión');
@@ -742,6 +839,7 @@ const abrirTelegram = txt => {
   try { localStorage.setItem('atlasBot', bot); } catch {}
   try { navigator.clipboard && navigator.clipboard.writeText(txt); } catch {}
   $('alMsg').textContent = `Orden: ${txt} (copiada también, por si Telegram no la pega).`;
+  if (marcas) marcas.enviada(txt);
   location.href = `https://t.me/${bot}?text=${encodeURIComponent(txt)}`;
 };
 $('alertaBtn').addEventListener('click', () => {
@@ -763,6 +861,7 @@ $('alertaBtn').addEventListener('click', () => {
     if (reciente && toque.rsi) alTipo = 'rsi';
     pintarAlerta();
   }
+  if (marcas) marcas.pintarLista();
   $('alBot').value = botGuardado();
   $('alBotL').style.display = botGuardado() && !cambiarBot ? 'none' : 'block';
   cambiarBot = false;
@@ -789,6 +888,165 @@ $('alHoja').addEventListener('click', e => { if (e.target.id === 'alHoja') $('al
 let pulsado = null, cambiarBot = false;
 $('alertaBtn').addEventListener('pointerdown', () => { pulsado = setTimeout(() => { cambiarBot = true; }, 1000); });
 ['pointerup','pointerleave','pointercancel'].forEach(ev => $('alertaBtn').addEventListener(ev, () => clearTimeout(pulsado)));
+
+// ============================================================================
+// ALERTAS ENVIADAS, LÍNEAS Y MEDIR (todo se guarda solo en este móvil).
+// - Cada alerta que se manda al bot se apunta aquí y se dibuja (rosa en el precio, en el RSI si es de esa
+//   temporalidad). La app no sabe si el PC la borró o la disparó: se marca «tocada» cuando el gráfico ve que el
+//   precio (o el RSI al cierre) llegó, y se puede quitar de la vista con ✕ (eso NO la borra en Atlas: /borrar).
+// - Línea: pulsa ✏️ Línea y toca el gráfico a la altura del precio; tocar cerca de una línea la quita.
+// - Medir: pulsa 📏 Medir y toca dos puntos: % de cambio, velas y tiempo entre ellos.
+// ============================================================================
+marcas = (() => {
+  const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') ?? d; } catch { return d; } };
+  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  let AL = leer('atlasAlertasMovil', []), LIN = leer('atlasLineas', {});
+  const DIAS = 864e5;
+  AL = AL.filter(a => Date.now() - a.t < (a.estado === 'tocada' ? 3 : 30)*DIAS);  // limpieza: tocadas 3 días, resto 30
+  const guardarAl = () => escribir('atlasAlertasMovil', AL);
+  const toast = (txt, ms = 3500) => { const el = $('toast'); el.textContent = txt; el.classList.add('on');
+    clearTimeout(toast.t); if (ms) toast.t = setTimeout(() => el.classList.remove('on'), ms); };
+  let lineasPintadas = [];
+  const borrarPintadas = () => { lineasPintadas.forEach(([serie, l]) => { try { serie.removePriceLine(l); } catch {} }); lineasPintadas = []; };
+  const linea = (serie, o) => lineasPintadas.push([serie, serie.createPriceLine(Object.assign({lineWidth:1, axisLabelVisible:true}, o))]);
+  const pintarTodo = () => {
+    borrarPintadas(); const m = moneda();
+    for (const a of AL) {
+      if (a.s !== m.s || a.estado === 'tocada') continue;
+      if (a.tipo === 'precio') linea(velas, {price:a.p, color:C.pink, lineStyle:LW.LineStyle.Dashed, title:'🔔'});
+      else if (a.tf === st.tf && st.rsi) linea(rsi, {price:a.p, color:C.pink, lineStyle:LW.LineStyle.Dashed, title:'🔔'});
+    }
+    for (const p of LIN[m.s] || []) linea(velas, {price:p, color:'#ffd166', lineStyle:LW.LineStyle.Solid, title:''});
+    if (med.a) linea(velas, {price:med.a.p, color:'rgba(217,230,242,.7)', lineStyle:LW.LineStyle.Dotted, title:'A'});
+    if (med.b) linea(velas, {price:med.b.p, color:'rgba(217,230,242,.7)', lineStyle:LW.LineStyle.Dotted, title:'B'});
+  };
+  // ¿Ya llegó? Precio: alguna vela desde que se creó tocó el nivel. RSI: alguna vela CERRADA cruzó el nivel.
+  const revisar = () => {
+    const m = moneda(); let cambio = false;
+    for (const a of AL) {
+      if (a.s !== m.s || a.estado === 'tocada' || !D.length) continue;
+      if (a.tipo === 'precio') {
+        // Velas que empezaron después de crearla, y el precio de ahora (la vela en curso pudo tocarlo antes).
+        const pasa = (hi, lo) => a.dir === 'sube' ? hi >= a.p : lo <= a.p, ult = D[D.length-1];
+        const toca = D.some(d => d.time*1000 >= a.t && pasa(d.high, d.low)) || pasa(ult.close, ult.close);
+        if (toca) { a.estado = 'tocada'; cambio = true; }
+      } else if (a.tf === st.tf && IND.rsi) {
+        for (let i = 1; i < D.length - 1; i++) {  // la última vela aún no ha cerrado
+          if (D[i].time < a.t/1000) continue;
+          const r0 = IND.rsi[i-1].value, r1 = IND.rsi[i].value; if (r0 == null || r1 == null) continue;
+          if (a.dir === 'baja' ? (r0 >= a.p && r1 < a.p) : (r0 <= a.p && r1 > a.p)) { a.estado = 'tocada'; cambio = true; break; }
+        }
+      }
+    }
+    if (cambio) { guardarAl(); pintarTodo(); toast('🔔 Una de tus alertas ha llegado a su nivel (mira Telegram).', 5000); }
+  };
+  // Apunta la orden que se manda al bot: «/alerta BTC 95000,0 …» o «/rsi BTC 1h 30 …»
+  const enviada = txt => {
+    const t = txt.split(/\s+/), mon = MONEDAS.find(x => x.t === t[1]); if (!mon) return;
+    const num = v => Number(String(v).replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+    const last = D[D.length-1], mismo = mon.s === st.s;
+    if (t[0] === '/alerta') { const p = num(t[2]); if (!(p > 0)) return;
+      AL.push({tipo:'precio', s:mon.s, p, dir: mismo && last && p < last.close ? 'baja' : 'sube', t:Date.now(), estado:'pendiente'}); }
+    else if (t[0] === '/rsi') { const p = num(t[3]); if (!(p > 0)) return;
+      const r = mismo && t[2] === st.tf && IND.rsi && IND.rsi.length > 1 ? IND.rsi[IND.rsi.length-2].value : null;
+      AL.push({tipo:'rsi', s:mon.s, tf:t[2], p, dir: r == null ? 'baja' : (p < r ? 'baja' : 'sube'), t:Date.now(), estado:'pendiente'}); }
+    else return;
+    guardarAl(); pintarTodo();
+  };
+  // Lista en la hoja de Alerta: las enviadas desde este móvil, con ✕ para quitarlas de la vista.
+  const pintarLista = () => {
+    const el = $('alLocales');
+    if (!AL.length) { el.innerHTML = ''; return; }
+    el.innerHTML = '<p class="alP" style="margin:6px 0 4px;font-size:13px">Enviadas desde este móvil (✕ solo las quita de aquí; para borrarlas en Atlas usa «Ver mis alertas» y /borrar):</p>' +
+      AL.map((a, i) => { const mon = MONEDAS.find(x => x.s === a.s) || {t:a.s, dec:2};
+        const que = a.tipo === 'precio' ? `${mon.t} ${a.dir === 'sube' ? '↑' : '↓'} ${fmt(a.p, mon.dec)}` : `${mon.t} ${a.tf} RSI ${a.dir === 'sube' ? '↑' : '↓'} ${fmt(a.p, 0)}`;
+        return `<div class="alLoc"><span>${que}${a.estado === 'tocada' ? ' · <b style="color:var(--up)">tocada</b>' : ''}</span><button class="chip" data-quitar="${i}" aria-label="Quitar">✕</button></div>`; }).join('');
+  };
+  $('alLocales').addEventListener('click', e => { const b = e.target.closest('[data-quitar]'); if (!b) return;
+    AL.splice(Number(b.dataset.quitar), 1); guardarAl(); pintarLista(); pintarTodo(); });
+
+  // --- Herramientas: línea horizontal y medir
+  let modo = null; const med = {a:null, b:null};
+  const ponerModo = m => { modo = m; $('lineaBtn').setAttribute('aria-pressed', m === 'linea'); $('medirBtn').setAttribute('aria-pressed', m === 'medir'); };
+  $('lineaBtn').addEventListener('click', () => { if (modo === 'linea') { ponerModo(null); $('toast').classList.remove('on'); return; }
+    ponerModo('linea'); toast('Toca el gráfico a la altura del precio para poner una línea (o toca una línea para quitarla).', 0); });
+  $('medirBtn').addEventListener('click', () => {
+    if (modo === 'medir' || med.a) { ponerModo(null); med.a = med.b = null; $('toast').classList.remove('on'); pintarTodo(); return; }
+    ponerModo('medir'); toast('Toca el primer punto.', 0); });
+  const duracion = s => { const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), mi = Math.round(s%3600/60);
+    return d ? `${d} d ${h} h` : h ? `${h} h ${mi} min` : `${mi} min`; };
+  chart.subscribeClick(p => {
+    if (!modo || !p.point || (p.paneIndex != null && p.paneIndex !== 0)) return;
+    const precio = velas.coordinateToPrice(p.point.y); if (precio == null || !(precio > 0)) return;
+    const m = moneda();
+    if (modo === 'linea') {
+      const lista = LIN[m.s] || (LIN[m.s] = []);
+      const cerca = lista.findIndex(x => { const y = velas.priceToCoordinate(x); return y != null && Math.abs(y - p.point.y) < 14; });
+      if (cerca >= 0) { lista.splice(cerca, 1); toast('Línea quitada.'); } else { lista.push(precio); toast(`Línea en ${fmt(precio, m.dec)}.`); }
+      escribir('atlasLineas', LIN); ponerModo(null); pintarTodo(); return;
+    }
+    // medir: el tiempo sale de la vela tocada (índice lógico), también si se toca a la derecha de la última
+    const li = p.logical != null ? Math.round(p.logical) : null;
+    const t = li != null && D.length ? D[D.length-1].time + (li - (D.length-1))*tfInfo()[2]/1000 : null;
+    if (!med.a) { med.a = {p:precio, li, t}; pintarTodo(); toast('Ahora toca el segundo punto.', 0); return; }
+    med.b = {p:precio, li, t}; ponerModo(null); pintarTodo();
+    const pc = (med.b.p - med.a.p)/med.a.p*100, velasN = med.a.li != null && med.b.li != null ? Math.abs(med.b.li - med.a.li) : null;
+    toast(`${pc >= 0 ? '+' : ''}${fmt(pc, 2)} % · ${fmt(med.b.p - med.a.p, m.dec)}` +
+      (velasN != null ? ` · ${velasN} velas · ${duracion(Math.abs(med.b.t - med.a.t))}` : '') + ' (pulsa 📏 para borrar)', 0);
+  });
+  return {pintarTodo, revisar, enviada, pintarLista, toast};
+})();
+
+// ============================================================================
+// LISTA DE MONEDAS: precio y % de 24 h de las 7, se refresca cada 10 s con la hoja abierta.
+// ============================================================================
+(() => {
+  let timer = null;
+  const pintarFilas = datos => {
+    $('listaFilas').innerHTML = MONEDAS.map(m => { const d = datos[m.s];
+      const pc = d ? (d.c - d.o)/d.o*100 : null, col = pc == null ? C.dim : pc >= 0 ? C.up : C.down;
+      return `<button class="fil${m.s === st.s ? ' sel' : ''}" data-lista="${m.s}"><b>${m.t}</b><span>${d ? fmt(d.c, m.dec) : '—'}</span>` +
+        `<span style="color:${col}">${pc == null ? '—' : (pc >= 0 ? '+' : '') + fmt(pc, 2) + ' %'}</span></button>`; }).join('');
+  };
+  const refrescar = async () => {
+    const datos = {}, spot = MONEDAS.filter(m => !m.fut).map(m => m.s);
+    try { const r = await pedir(`/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(spot))}`, REST0);
+      for (const x of r) datos[x.symbol] = {o:+x.openPrice, c:+x.lastPrice}; } catch {}
+    await Promise.all(MONEDAS.filter(m => m.fut).map(async m => { try {
+      const x = await pedir(`/fapi/v1/ticker/24hr?symbol=${m.s}`, API(m).bases); datos[m.s] = {o:+x.openPrice, c:+x.lastPrice}; } catch {} }));
+    pintarFilas(datos);
+    $('listaEstado').textContent = Object.keys(datos).length ? `Variación de las últimas 24 h · ${hora.format(new Date())}` : 'Sin conexión con Binance.';
+  };
+  const cerrarLista = () => { $('listaHoja').classList.remove('on'); clearInterval(timer); };
+  $('listaBtn').addEventListener('click', () => { pintarFilas({}); $('listaEstado').textContent = 'Cargando…';
+    $('listaHoja').classList.add('on'); refrescar(); clearInterval(timer); timer = setInterval(refrescar, 10000); });
+  $('listaFilas').addEventListener('click', e => { const b = e.target.closest('[data-lista]'); if (!b) return;
+    cerrarLista(); if (b.dataset.lista !== st.s) { st.s = b.dataset.lista; guardar(); pintarBotones(); cargar(); } });
+  $('listaCerrar').addEventListener('click', cerrarLista);
+  $('listaHoja').addEventListener('click', e => { if (e.target.id === 'listaHoja') cerrarLista(); });
+})();
+
+// ============================================================================
+// AJUSTES DE INDICADORES: periodos de EMA, RSI, Bollinger y MACD (solo en este móvil).
+// ============================================================================
+(() => {
+  const CAMPOS = {ajE1:'e20', ajE2:'e50', ajE3:'e200', ajRsi:'rsi', ajBbN:'bbN', ajBbK:'bbK', ajMf:'mf', ajMs:'ms', ajMg:'mg'};
+  const LIM = {e20:[2,500], e50:[2,500], e200:[2,500], rsi:[2,100], bbN:[2,200], bbK:[0.5,5], mf:[2,100], ms:[3,200], mg:[2,100]};
+  const rellenar = c => { for (const id in CAMPOS) $(id).value = String(c[CAMPOS[id]]).replace('.', ','); };
+  $('ajustesBtn').addEventListener('click', () => { rellenar(st.cfg); $('ajMsg').style.color = ''; $('ajHoja').classList.add('on'); });
+  $('ajDefecto').addEventListener('click', () => rellenar(CFG0));
+  $('ajGuardar').addEventListener('click', () => {
+    const nuevo = {};
+    for (const id in CAMPOS) { const k = CAMPOS[id], v = Number($(id).value.trim().replace(',', '.')), [a, b] = LIM[k];
+      if (!(v >= a && v <= b) || (k !== 'bbK' && !Number.isInteger(v))) {
+        $('ajMsg').textContent = `Valor no válido en «${$(id).parentElement.firstChild.textContent.trim()}» (entre ${a} y ${b}).`; $('ajMsg').style.color = C.down; $(id).focus(); return; }
+      nuevo[k] = v; }
+    if (nuevo.mf >= nuevo.ms) { $('ajMsg').textContent = 'En el MACD la rápida tiene que ser menor que la lenta.'; $('ajMsg').style.color = C.down; return; }
+    st.cfg = nuevo; guardar(); pintarBotones(); pintar(true); visibles(); $('ajHoja').classList.remove('on');
+  });
+  $('ajCerrar').addEventListener('click', () => $('ajHoja').classList.remove('on'));
+  $('ajHoja').addEventListener('click', e => { if (e.target.id === 'ajHoja') $('ajHoja').classList.remove('on'); });
+})();
 
 pintarBotones();
 cargar();
