@@ -91,6 +91,10 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   background:#0a111b;color:var(--ink);font:500 17px/1.2 "Segoe UI",system-ui,sans-serif}
 .alF{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
 #alEnviar{border-color:var(--cyan);color:var(--cyan)}
+.alL[hidden],#alRsi[hidden]{display:none!important}
+.alC{display:flex;gap:8px;align-items:center;margin:0 0 10px;color:var(--ink);font-size:14px}
+.alC input{width:20px;height:20px;accent-color:var(--cyan)}
+#alTipo .chip[aria-pressed=true],#alTf .chip[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
 </style>
 </head>
 <body>
@@ -140,9 +144,18 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   <p style="margin:12px 0 0;font-size:11px;color:var(--dim)">Gráficos: <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:inherit">TradingView Lightweight Charts™</a> (Apache 2.0). Copyright © TradingView, Inc.</p>
 </div></div>
 <div id="alHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="alHojaT"><div>
-  <h2 id="alHojaT">Alerta de precio</h2>
+  <h2 id="alHojaT">Alerta</h2>
+  <div class="alF" id="alTipo" role="group" aria-label="Tipo de alerta">
+    <button class="chip" data-tipo="precio">Precio</button>
+    <button class="chip" data-tipo="rsi">RSI 14</button>
+  </div>
   <p class="alP" id="alInfo"></p>
-  <label class="alL">Precio <input id="alPrecio" inputmode="decimal" autocomplete="off"></label>
+  <label class="alL" id="alPrecioL">Precio <input id="alPrecio" inputmode="decimal" autocomplete="off"></label>
+  <div id="alRsi" hidden>
+    <div class="alF" id="alTf" role="group" aria-label="Temporalidad del RSI"></div>
+    <label class="alL">Nivel del RSI que tiene que cruzar <input id="alNivel" inputmode="decimal" autocomplete="off"></label>
+    <label class="alC"><input type="checkbox" id="alSiempre"> Avisar en cada cruce (si no, una sola vez)</label>
+  </div>
   <label class="alL">Nota (opcional) <input id="alNota" maxlength="120" autocomplete="off"></label>
   <label class="alL" id="alBotL">Tu bot de Telegram (sin @) <input id="alBot" autocomplete="off" autocapitalize="off" placeholder="nombre_del_bot"></label>
   <div class="alF">
@@ -151,8 +164,9 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
     <button class="chip" id="alCerrar">Cerrar</button>
   </div>
   <p class="alP" id="alMsg"></p>
-  <p class="alP" style="font-size:12px">Se abre Telegram con la orden escrita: pulsa enviar. La guarda Atlas en el PC de casa y te avisa al llegar el precio
-    (con el PC encendido y Atlas abierto). Truco: toca el gráfico a la altura del precio antes de pulsar «Alerta».</p>
+  <p class="alP" style="font-size:12px">Se abre Telegram con la orden escrita: pulsa enviar. La guarda Atlas en el PC de casa y te avisa
+    (con el PC encendido y Atlas abierto). El RSI se mira al cerrar cada vela. Truco: toca el gráfico (o el panel del RSI) a la altura
+    que quieras antes de pulsar «Alerta».</p>
 </div></div>
 <div id="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaT"><div>
   <h2 id="hojaT">Instalar Atlas en el móvil</h2>
@@ -695,9 +709,31 @@ $('zoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'
 // --- Alerta de precio desde el móvil: abre Telegram con «/alerta BTC 95000» para el bot de Atlas.
 // El PC de casa la guarda y avisa (no hay servidor ni secretos en esta página). El nombre del bot se
 // guarda solo en este móvil (localStorage), no en el repositorio.
-let toque = null;  // último precio tocado en el gráfico {p, t}
-chart.subscribeClick(p => { if (!p.point) return; const v = velas.coordinateToPrice(p.point.y);
-  if (v != null && v > 0) toque = {p: v, t: Date.now()}; });
+let toque = null;  // último toque en el gráfico {p, t, rsi} (rsi = true si fue en el panel del RSI)
+chart.subscribeClick(p => { if (!p.point) return;
+  const enRsi = p.paneIndex === 1, v = (enRsi ? rsi : velas).coordinateToPrice(p.point.y);
+  if (v != null && v > 0) toque = {p: v, t: Date.now(), rsi: enRsi}; });
+// RSI: las temporalidades que vigila Atlas al cierre de vela.
+const RSI_TFS = [['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1D','1d']];
+$('alTf').innerHTML = RSI_TFS.map(t => `<button class="chip" data-rtf="${t[1]}">${t[0]}</button>`).join('');
+let alTipo = 'precio', alTf = '1h';
+const pintarAlerta = () => {
+  document.querySelectorAll('#alTipo [data-tipo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tipo === alTipo));
+  document.querySelectorAll('#alTf [data-rtf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rtf === alTf));
+  $('alPrecioL').hidden = alTipo !== 'precio'; $('alRsi').hidden = alTipo !== 'rsi';
+  const m = moneda(), last = D[D.length-1];
+  if (m.fut) return;
+  if (alTipo === 'precio') {
+    $('alInfo').textContent = `${m.t}: ahora ${last ? fmt(last.close, m.dec) : '—'}.` + (toque && !toque.rsi && Date.now() - toque.t < 60000 ? ' Precio tomado del gráfico.' : '');
+  } else {
+    const r = IND.rsi && IND.rsi.length ? IND.rsi[IND.rsi.length-1].value : null;
+    $('alInfo').textContent = alTf === st.tf && r != null
+      ? `${m.t} ${tfInfo()[0]}: RSI ahora ${fmt(r, 1)} (vela abierta). Si el nivel está por debajo, avisa al cruzar hacia abajo; si está por encima, hacia arriba.`
+      : `${m.t} ${alTf}: Atlas mira el RSI(14) al cerrar cada vela y te dice hacia dónde tiene que cruzar.`;
+  }
+};
+$('alTipo').addEventListener('click', e => { const b = e.target.closest('[data-tipo]'); if (!b) return; alTipo = b.dataset.tipo; pintarAlerta(); });
+$('alTf').addEventListener('click', e => { const b = e.target.closest('[data-rtf]'); if (!b) return; alTf = b.dataset.rtf; pintarAlerta(); });
 const botGuardado = () => { try { return localStorage.getItem('atlasBot') || ''; } catch { return ''; } };
 const precioTexto = (v, d) => v.toFixed(d).replace('.', ',');  // sin miles: 95000,5 (lo entiende Atlas)
 const abrirTelegram = txt => {
@@ -715,11 +751,17 @@ $('alertaBtn').addEventListener('click', () => {
     $('alInfo').textContent = `Las alertas de ${m.t} no se pueden vigilar: Atlas solo vigila monedas de contado (BTC, ADA, LINK, XRP, SOL).`;
     $('alPrecio').value = ''; $('alPrecio').disabled = true; $('alEnviar').disabled = true;
   } else {
-    const usaToque = toque && Date.now() - toque.t < 60000;
-    const v = usaToque ? toque.p : (last ? last.close : 0);
-    $('alInfo').textContent = `${m.t}: ahora ${last ? fmt(last.close, m.dec) : '—'}.` + (usaToque ? ' Precio tomado del gráfico.' : '');
+    const reciente = toque && Date.now() - toque.t < 60000;
+    const v = reciente && !toque.rsi ? toque.p : (last ? last.close : 0);
     $('alPrecio').disabled = false; $('alEnviar').disabled = false;
     $('alPrecio').value = v ? precioTexto(v, m.dec) : '';
+    // RSI: temporalidad del gráfico si Atlas la vigila; nivel tocado en el panel o 30/70 según el RSI de ahora.
+    alTf = RSI_TFS.some(t => t[1] === st.tf) ? st.tf : '1h';
+    const r = IND.rsi && IND.rsi.length ? IND.rsi[IND.rsi.length-1].value : null;
+    $('alNivel').value = reciente && toque.rsi ? String(Math.round(toque.p)) : (r != null && r >= 50 ? '70' : '30');
+    $('alSiempre').checked = false;
+    if (reciente && toque.rsi) alTipo = 'rsi';
+    pintarAlerta();
   }
   $('alBot').value = botGuardado();
   $('alBotL').style.display = botGuardado() && !cambiarBot ? 'none' : 'block';
@@ -727,10 +769,17 @@ $('alertaBtn').addEventListener('click', () => {
   $('alHoja').classList.add('on');
 });
 $('alEnviar').addEventListener('click', () => {
-  const m = moneda(), raw = $('alPrecio').value.trim().replace(/\s/g, '');
+  const m = moneda(), nota = $('alNota').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  if (alTipo === 'rsi') {
+    const n = Number($('alNivel').value.trim().replace(',', '.'));
+    if (!(n >= 1 && n <= 99)) { $('alMsg').textContent = 'Escribe un nivel de RSI entre 1 y 99, por ejemplo 30 o 70.'; $('alNivel').focus(); return; }
+    const nivel = String(Math.round(n*10)/10).replace('.', ',');
+    abrirTelegram(`/rsi ${m.t} ${alTf} ${nivel}` + ($('alSiempre').checked ? ' siempre' : '') + (nota ? ' ' + nota : ''));
+    return;
+  }
+  const raw = $('alPrecio').value.trim().replace(/\s/g, '');
   const v = Number(raw.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
   if (!(v > 0)) { $('alMsg').textContent = 'Escribe un precio válido, por ejemplo 95000 o 0,85.'; $('alPrecio').focus(); return; }
-  const nota = $('alNota').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   abrirTelegram(`/alerta ${m.t} ${precioTexto(v, m.dec)}` + (nota ? ' ' + nota : ''));
 });
 $('alVer').addEventListener('click', () => abrirTelegram('/alertas'));
