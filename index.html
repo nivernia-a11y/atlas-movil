@@ -89,6 +89,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 #alEnviar{border-color:var(--cyan);color:var(--cyan)}
 #listaBtn{min-height:32px;font-size:13px;padding:0 10px}
 .barra .chip[data-k=perfil][aria-pressed=true]{color:#c9a0ff;border-color:#c9a0ff;box-shadow:none}
+.barra .chip[data-k=vd][aria-pressed=true]{color:#4fb3ff;border-color:#4fb3ff;box-shadow:none}
 #compararBtn[aria-pressed=true],#pantallaBtn[aria-pressed=true]{color:#ffd166;border-color:#ffd166}
 #cmpTxt{color:#ffd166}
 /* Pantalla completa / modo foco: solo el gráfico y la barra de abajo */
@@ -158,6 +159,7 @@ body.foco #zona{margin-top:0}
     <button class="chip" data-k="bb">Bollinger</button>
     <button class="chip" data-k="macd">MACD</button>
     <button class="chip" data-k="perfil">Perfil vol.</button>
+    <button class="chip" data-k="vd" title="Velas con delta (sin validar)">Velas Δ</button>
     <button class="chip" id="compararBtn" aria-pressed="false">⇄ Comparar</button>
     <button class="chip" id="ajustesBtn" aria-label="Ajustes de indicadores">⚙</button>
     <button class="chip" id="alertaBtn">🔔 Alerta</button>
@@ -225,6 +227,16 @@ body.foco #zona{margin-top:0}
     <label>MACD lenta <input id="ajMs" inputmode="numeric"></label>
     <label>MACD señal <input id="ajMg" inputmode="numeric"></label>
   </div>
+  <h3 style="margin:14px 0 6px;font-size:13px">Velas con delta <span style="color:var(--dim);font-weight:400">(sin validar, sin avisos)</span></h3>
+  <div class="ajG">
+    <label>Máximo/mínimo de N velas <input id="ajVdN" inputmode="numeric"></label>
+    <label>Umbral de delta (%) <input id="ajVdU" inputmode="decimal"></label>
+    <label>Margen del stop (%) <input id="ajVdM" inputmode="decimal"></label>
+    <label>Largo de la caja (velas) <input id="ajVdK" inputmode="numeric"></label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input id="ajVdX" type="checkbox" style="width:auto"> Mostrar cajas</label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input id="ajVdC" type="checkbox" style="width:auto"> Compras (▲)</label>
+    <label style="flex-direction:row;align-items:center;gap:6px"><input id="ajVdV" type="checkbox" style="width:auto"> Ventas (▼)</label>
+  </div>
   <p class="alP" id="ajMsg" style="font-size:12px">Solo cambia lo que ves en este móvil. Las alertas de RSI de Atlas usan siempre RSI 14.</p>
   <div class="alF">
     <button class="chip" id="ajGuardar">Guardar</button>
@@ -240,6 +252,7 @@ body.foco #zona{margin-top:0}
 </div></div>
 <script src="lw-5.2.1.js"></script>
 <script src="patrones.js?v=4"></script>
+<script src="velas-delta.js?v=1"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -271,8 +284,11 @@ const C = {bg:'#05080d',line:'#13202e',ink:'#d9e6f2',dim:'#7d8fa3',cyan:'#22e6d8
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('atlasMovil') || '{}'); } catch { return {}; } })();
 const CFG0 = {e20:20, e50:50, e200:200, rsi:14, bbN:20, bbK:2, mf:12, ms:26, mg:9};  // periodos normales
 const st = Object.assign({s:'BTCUSDT', tf:'1h', vol:true, e20:true, e50:true, e200:false, rsi:true, pools:false, pat:false,
-  bb:false, macd:false, perfil:false, cmp:null}, guardado);
+  bb:false, macd:false, perfil:false, vd:false, cmp:null}, guardado);
 st.cfg = Object.assign({}, CFG0, guardado.cfg || {});
+// Velas con delta: N, umbral, margen del stop, largo de la caja, cajas, compras y ventas (mismos valores que el PC).
+const VD0 = {n:20, umbral_delta_pct:0, margen_stop_pct:0.1, caja_velas:10, ver_cajas:true, compras:true, ventas:true};
+st.vdCfg = Object.assign({}, VD0, guardado.vdCfg || {});
 const guardar = () => { try { localStorage.setItem('atlasMovil', JSON.stringify(st)); } catch {} };
 
 const $ = id => document.getElementById(id);
@@ -812,6 +828,7 @@ $('ind').addEventListener('click', e => { const b = e.target.closest('[data-k]')
   extras.guardarVista();
   if (b.dataset.k === 'pat') { patrones.recalcular(); return; }
   if (b.dataset.k === 'perfil') { extras.repintar(); return; }
+  if (b.dataset.k === 'vd') { velasDelta.cambiar(); return; }
   visibles(); leyenda(null); });
 $('reintentar').addEventListener('click', () => cargar());
 // Zoom del precio: arrastrar el eje de precios arriba/abajo; doble toque en el eje vuelve al ajuste automático.
@@ -1045,9 +1062,13 @@ marcas = (() => {
 (() => {
   const CAMPOS = {ajE1:'e20', ajE2:'e50', ajE3:'e200', ajRsi:'rsi', ajBbN:'bbN', ajBbK:'bbK', ajMf:'mf', ajMs:'ms', ajMg:'mg'};
   const LIM = {e20:[2,500], e50:[2,500], e200:[2,500], rsi:[2,100], bbN:[2,200], bbK:[0.5,5], mf:[2,100], ms:[3,200], mg:[2,100]};
-  const rellenar = c => { for (const id in CAMPOS) $(id).value = String(c[CAMPOS[id]]).replace('.', ','); };
-  $('ajustesBtn').addEventListener('click', () => { rellenar(st.cfg); $('ajMsg').style.color = ''; $('ajHoja').classList.add('on'); });
-  $('ajDefecto').addEventListener('click', () => rellenar(CFG0));
+  const VDC = {ajVdN:'n', ajVdU:'umbral_delta_pct', ajVdM:'margen_stop_pct', ajVdK:'caja_velas'};
+  const VDL = {n:[2,500,1], umbral_delta_pct:[0,100,0], margen_stop_pct:[0,10,0], caja_velas:[1,500,1]};
+  const rellenarVd = c => { for (const id in VDC) $(id).value = String(c[VDC[id]]).replace('.', ',');
+    $('ajVdX').checked = !!c.ver_cajas; $('ajVdC').checked = !!c.compras; $('ajVdV').checked = !!c.ventas; };
+  const rellenar = (c, vd) => { for (const id in CAMPOS) $(id).value = String(c[CAMPOS[id]]).replace('.', ','); rellenarVd(vd || st.vdCfg); };
+  $('ajustesBtn').addEventListener('click', () => { rellenar(st.cfg, st.vdCfg); $('ajMsg').style.color = ''; $('ajHoja').classList.add('on'); });
+  $('ajDefecto').addEventListener('click', () => rellenar(CFG0, VD0));
   $('ajGuardar').addEventListener('click', () => {
     const nuevo = {};
     for (const id in CAMPOS) { const k = CAMPOS[id], v = Number($(id).value.trim().replace(',', '.')), [a, b] = LIM[k];
@@ -1055,6 +1076,12 @@ marcas = (() => {
         $('ajMsg').textContent = `Valor no válido en «${$(id).parentElement.firstChild.textContent.trim()}» (entre ${a} y ${b}).`; $('ajMsg').style.color = C.down; $(id).focus(); return; }
       nuevo[k] = v; }
     if (nuevo.mf >= nuevo.ms) { $('ajMsg').textContent = 'En el MACD la rápida tiene que ser menor que la lenta.'; $('ajMsg').style.color = C.down; return; }
+    const vd = {ver_cajas:$('ajVdX').checked, compras:$('ajVdC').checked, ventas:$('ajVdV').checked};
+    for (const id in VDC) { const k = VDC[id], v = Number($(id).value.trim().replace(',', '.')), [a, b, ent] = VDL[k];
+      if (!(v >= a && v <= b) || (ent && !Number.isInteger(v))) {
+        $('ajMsg').textContent = `Valor no válido en «${$(id).parentElement.firstChild.textContent.trim()}» (entre ${a} y ${b}).`; $('ajMsg').style.color = C.down; $(id).focus(); return; }
+      vd[k] = v; }
+    st.vdCfg = vd; velasDelta.cambiar();
     st.cfg = nuevo; guardar(); pintarBotones(); pintar(true); visibles(); $('ajHoja').classList.remove('on');
   });
   $('ajCerrar').addEventListener('click', () => $('ajHoja').classList.remove('on'));
@@ -1209,7 +1236,7 @@ extras = (() => {
 
   // ---------------------------------------------------------------- VISTA RECORDADA POR MONEDA
   // Temporalidad, indicadores encendidos y zoom (ancho visible y distancia al final) de cada moneda y temporalidad.
-  const IND_K = ['vol', 'e20', 'e50', 'e200', 'rsi', 'bb', 'macd', 'perfil', 'pools', 'pat'];
+  const IND_K = ['vol', 'e20', 'e50', 'e200', 'rsi', 'bb', 'macd', 'perfil', 'pools', 'pat', 'vd'];
   let VISTAS = leer('atlasVistas', {}), listo = false, tGuardar = null;
   const guardarVista = () => {
     if (!listo || !D.length) return;
@@ -1229,12 +1256,107 @@ extras = (() => {
     if (z && !st.pools && D.length) { const to = (D.length - 1) - Math.max(-20, Math.min(z.fin, D.length - 10));
       chart.timeScale().setVisibleLogicalRange({from: to - Math.max(20, z.ancho), to}); }
     listo = true; cmpCargar(); repintar();
+    if (typeof velasDelta !== 'undefined') velasDelta.sincronizar();  // la vista de otra moneda puede tener Velas Δ distinto
   };
   return {
     cambiarMoneda, guardarVista, repintar, cargado,
     cargando: () => { listo = false; tendA = null; },
     tras_pintar: () => repintar(),
   };
+})();
+
+// ============================================================================
+// VELAS CON DELTA (10-12-2026), igual que la casilla «Velas Δ» del Laboratorio de Atlas en el PC.
+// Dentro de cada vela: verde = volumen comprador agresor (taker buy), rojo = vendedor; borde azul con delta
+// positivo y rojo con negativo. Triángulo azul: máximo nuevo de N velas con delta negativo (venta, encima) o
+// mínimo nuevo con delta positivo (compra, debajo), en velas CERRADAS. Caja: entrada en el cierre y stop en la
+// mecha ± 0,1 % (línea amarilla). Cálculo en velas-delta.js (port de apps/features/velas_delta.py).
+// SIN VALIDAR: solo para mirar, no genera avisos.
+// ============================================================================
+const velasDelta = (() => {
+  const COL = {azul:'#3d9bff', rojo:'#ff4d6a', gris:'#7d8fa3', verde:'#1fd18a', stop:'#f0c419', caja:'rgba(200,40,60,.30)', tri:'#4fb3ff'};
+  const T = 'rgba(0,0,0,0)';
+  let cache = {key:null, res:null}, req = null, oculto = false;
+  const ocultarVelas = on => {
+    if (on === oculto) return; oculto = on;
+    velas.applyOptions(on ? {upColor:T, downColor:T, borderUpColor:T, borderDownColor:T, wickUpColor:T, wickDownColor:T}
+      : {upColor:C.up, downColor:C.down, borderUpColor:C.up, borderDownColor:C.down, wickUpColor:C.up, wickDownColor:C.down});
+  };
+  const resultado = () => {
+    if (D.length < 3) return null;
+    const cerradas = D.slice(0, -1), u = cerradas[cerradas.length - 1];  // la última vela está abierta
+    const key = `${st.s}|${st.tf}|${cerradas.length}|${u.time}|${JSON.stringify(st.vdCfg)}`;
+    if (cache.key !== key) cache = {key, res: AtlasVelasDelta.calcular(cerradas, st.vdCfg)};
+    return cache.res;
+  };
+  const prim = {attached(p) { req = p.requestUpdate; }, detached() {}, updateAllViews() {}, paneViews() { return [vista]; }};
+  const vista = {zOrder: () => 'top', renderer: () => ({draw(target) {
+    if (!st.vd || !D.length) return;
+    target.useBitmapCoordinateSpace(({context: g, horizontalPixelRatio: hr, verticalPixelRatio: vr}) => {
+      const ts = chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return;
+      const x0 = ts.logicalToCoordinate(0), x1 = ts.logicalToCoordinate(1);
+      const esp = x0 != null && x1 != null ? Math.abs(x1 - x0) : 6;
+      const ancho = Math.max(1, Math.min(esp*0.72, esp - 1)), med = ancho/2;
+      const a = Math.max(0, Math.floor(r.from) - 1), z = Math.min(D.length - 1, Math.ceil(r.to) + 1);
+      const Y = p => velas.priceToCoordinate(p);
+      g.save();
+      for (let i = a; i <= z; i++) {
+        const b = D[i], x = ts.logicalToCoordinate(i);
+        const yo = Y(b.open), yc = Y(b.close), yh = Y(b.high), yl = Y(b.low);
+        if (x == null || yo == null || yc == null || yh == null || yl == null) continue;
+        const vb = Number.isFinite(b.vtb) ? Math.min(Math.max(b.vtb, 0), b.volume) : null;
+        const d = vb == null ? 0 : 2*vb - b.volume, col = d > 0 ? COL.azul : d < 0 ? COL.rojo : COL.gris;
+        const top = Math.min(yo, yc), bot = Math.max(yo, yc), alto = Math.max(1, bot - top);
+        g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(1, Math.round(hr));
+        const xm = Math.round(x*hr) + 0.5;
+        g.beginPath(); g.moveTo(xm, yh*vr); g.lineTo(xm, top*vr); g.moveTo(xm, bot*vr); g.lineTo(xm, yl*vr); g.stroke();
+        if (ancho >= 3) g.strokeRect(Math.round((x - med)*hr) + 0.5, Math.round(top*vr) + 0.5, Math.round(ancho*hr) - 1, Math.max(1, Math.round(alto*vr)));
+        else g.fillRect((x - med)*hr, top*vr, ancho*hr, alto*vr);
+        if (vb != null && b.volume > 0 && ancho >= 5 && alto >= 2) {  // barras comprador / vendedor desde la base del cuerpo
+          const pc = vb/b.volume, an = Math.max(1, Math.floor((ancho - 3)/2)), xi = x - med + 2;
+          g.fillStyle = COL.verde; g.fillRect(xi*hr, (bot - alto*pc)*vr, an*hr, alto*pc*vr);
+          g.fillStyle = COL.rojo; g.fillRect((xi + an + (ancho >= 7 ? 1 : 0))*hr, (bot - alto*(1 - pc))*vr, an*hr, alto*(1 - pc)*vr);
+        }
+      }
+      const res = resultado();
+      if (res && res.estado === 'ok') {
+        const idx = new Map(D.map((b, k) => [b.time, k]));
+        for (const s of res.senales) {
+          const i = idx.get(s.time); if (i == null || i > z + 1) continue;
+          const f = idx.has(s.fin_time) ? idx.get(s.fin_time) : i; if (f < a - 1) continue;
+          const x = ts.logicalToCoordinate(i), xf = ts.logicalToCoordinate(f), ye = Y(s.entrada), ys = Y(s.stop);
+          if (x == null || ye == null || ys == null) continue;
+          const venta = s.sentido === 'venta';
+          if (st.vdCfg.ver_cajas) {
+            const xa = (x - med)*hr, xb = ((xf == null ? x : xf) + med)*hr;
+            g.fillStyle = COL.caja; g.fillRect(xa, Math.min(ye, ys)*vr, xb - xa, Math.abs(ys - ye)*vr);
+            g.strokeStyle = 'rgba(230,236,245,.85)'; g.lineWidth = 1.5*hr;
+            g.beginPath(); g.moveTo(xa, ye*vr); g.lineTo(xb, ye*vr); g.stroke();
+            g.strokeStyle = COL.stop; g.lineWidth = 2*hr;
+            g.beginPath(); g.moveTo(xa, ys*vr); g.lineTo(xb, ys*vr); g.stroke();
+            g.font = `600 ${Math.round(10*vr)}px system-ui, sans-serif`; g.fillStyle = COL.stop;
+            g.textAlign = 'right'; g.fillText('STOP', xb - 2*hr, (ys + (venta ? -3 : 11))*vr); g.textAlign = 'left';  // a la derecha: el triángulo va a la izquierda
+          }
+          const b = D[i], yp = venta ? Y(b.high) - 7 : Y(b.low) + 7, t = Math.max(4, Math.min(7, esp*0.5));
+          if (yp == null || !Number.isFinite(yp)) continue;
+          g.fillStyle = COL.tri; g.beginPath();
+          if (venta) { g.moveTo((x - t)*hr, (yp - t)*vr); g.lineTo((x + t)*hr, (yp - t)*vr); g.lineTo(x*hr, yp*vr); }
+          else { g.moveTo((x - t)*hr, (yp + t)*vr); g.lineTo((x + t)*hr, (yp + t)*vr); g.lineTo(x*hr, yp*vr); }
+          g.closePath(); g.fill();
+        }
+      }
+      g.restore();
+    });
+  }})};
+  velas.attachPrimitive(prim);
+  const cambiar = () => {
+    ocultarVelas(!!st.vd); cache.key = null; if (req) req();
+    if (st.vd) { const r = resultado();
+      if (r && r.estado !== 'ok') marcas.toast('Velas Δ: ' + r.motivo);
+      else if (r) marcas.toast(`Velas Δ (sin validar): ${r.cuenta.venta} ventas y ${r.cuenta.compra} compras en ${r.velas} velas. Sin avisos.`); }
+  };
+  ocultarVelas(!!st.vd);
+  return {cambiar, sincronizar: () => { ocultarVelas(!!st.vd); if (req) req(); }};
 })();
 
 pintarBotones();
