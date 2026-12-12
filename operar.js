@@ -21,8 +21,7 @@
   'use strict';
 
   const VERSION_MOTOR = 'operar-2';
-  const AVISO = 'Sin ventaja demostrada, no es una recomendación. La probabilidad es lo que pasó antes en casos parecidos, ' +
-    'no una predicción. Atlas no envía órdenes: la operación la abres tú en Quantfury.';
+  const AVISO = '';  // 12-12-2026: Jose pidió quitar los avisos fijos
   const AVISO_TF_CORTA = 'En velas de menos de 1 h el diferencial pesa mucho más: en el estudio del proyecto la ruptura en 1h ' +
     'ganaba +0,036 R por señal en bruto y quedaba a cero con solo 0,036 % de coste por lado.';
   const TFS = {'1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000};
@@ -466,8 +465,7 @@
   }
 
   // ------------------------------------------------------------------------------------------- Posición larga (SIN PROBAR)
-  const AVISO_POS = 'SIN PROBAR: los tramos y las reglas son razonables, pero ninguno está validado. Atlas no envía órdenes: los ' +
-    'tramos los abres tú en Quantfury y aquí solo los apuntas.';
+  const AVISO_POS = '';
   const POS0 = {capital: 1000, caidas: [10, 20, 30, 40], ventana_maximo: 180, perdida_max_pct: 20, trail_atr: 3,
     apalancamiento_max: 2, diferencial_pct: 0};
 
@@ -615,7 +613,6 @@
     const d = document.createElement('div');
     d.id = 'opHoja'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'opT');
     d.innerHTML = `<div class="opTop"><h2 id="opT">🎯 Operar</h2><button class="chip" id="opCerrar">Cerrar</button></div>
-      <div class="opAv fijo">⚠ Sin ventaja demostrada, no es una recomendación. Ninguno de estos elementos ha pasado las pruebas del proyecto y sumarlos no crea ventaja. La probabilidad es lo que pasó antes, no una predicción. Atlas no envía órdenes: la operación, si la haces, la abres tú en Quantfury.</div>
       <div class="opFila" id="opMon"></div><div class="opFila" id="opTf"></div>
       <button id="opBtn">Analizar</button><div class="opErr" id="opErr"></div>
       <div id="opRes"></div>
@@ -836,7 +833,7 @@
     if (r.error) { box.innerHTML = `<div class="opErr">${esc(r.error)}</div>`; return; }
     if (r.estado !== 'ok') { box.innerHTML = `<div class="opAv">${esc(r.motivo || r.estado)}</div>`; return; }
     const p = r.posicion, cf = r.config;
-    let h = `<div class="opAv fijo">⚠ ${esc(r.aviso)}</div>
+    let h = `${r.aviso ? `<div class="opAv fijo">${esc(r.aviso)}</div>` : ''}
       <div class="opNum"><div><span>Precio ahora</span><b>${px(r.precio)}</b></div>
         <div><span>Máximo (${dia(r.maximo_t)})</span><b>${px(r.maximo)}</b></div>
         <div><span>Caída desde el máximo</span><b style="color:${r.caida_actual_pct > 0 ? 'var(--down)' : 'inherit'}">${pct(r.caida_actual_pct, 1)}</b></div>
