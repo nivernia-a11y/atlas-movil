@@ -87,7 +87,9 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   background:#0a111b;color:var(--ink);font:500 17px/1.2 "Segoe UI",system-ui,sans-serif}
 .alF{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
 #alEnviar{border-color:var(--cyan);color:var(--cyan)}
-#listaBtn{min-height:32px;font-size:13px;padding:0 10px}
+#listaBtn,#operarBtn{min-height:32px;font-size:13px;padding:0 10px}
+#operarBtn{color:var(--cyan);border-color:var(--cyan)}
+@media (max-width:440px){#listaBtn .lbl{display:none}}
 .barra .chip[data-k=perfil][aria-pressed=true]{color:#c9a0ff;border-color:#c9a0ff;box-shadow:none}
 .barra .chip[data-k=vd][aria-pressed=true]{color:#4fb3ff;border-color:#4fb3ff;box-shadow:none}
 #compararBtn[aria-pressed=true],#pantallaBtn[aria-pressed=true]{color:#ffd166;border-color:#ffd166}
@@ -129,7 +131,8 @@ body.foco #zona{margin-top:0}
     <img src="icon-180.png" alt="">
     <div class="brand">ATLAS TERMINAL<small>by JAR</small></div>
     <div id="estado" role="status"><i></i><span>Conectando…</span></div>
-    <button class="chip" id="listaBtn" aria-label="Lista de monedas">☰ Lista</button>
+    <button class="chip" id="operarBtn" aria-label="Operar: botón Analizar">🎯<span class="lbl"> Operar</span></button>
+    <button class="chip" id="listaBtn" aria-label="Lista de monedas">☰<span class="lbl"> Lista</span></button>
     <button class="chip" id="instalar" hidden>Instalar</button>
   </header>
   <div class="precio">
@@ -253,6 +256,7 @@ body.foco #zona{margin-top:0}
 <script src="lw-5.2.1.js"></script>
 <script src="patrones.js?v=4"></script>
 <script src="velas-delta.js?v=1"></script>
+<script src="operar.js?v=2"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -1060,6 +1064,8 @@ marcas = (() => {
     $('listaEstado').textContent = Object.keys(datos).length ? `Variación de las últimas 24 h · ${hora.format(new Date())}` : 'Sin conexión con Binance.';
   };
   const cerrarLista = () => { $('listaHoja').classList.remove('on'); clearInterval(timer); };
+  // Pestaña «Operar»: botón Analizar (sin ventaja demostrada, sin órdenes). Motor = el del PC traducido.
+  $('operarBtn').addEventListener('click', () => AtlasOperar.abrir({pedir: ruta => pedir(ruta, REST0), monedaActual: () => st.s}));
   $('listaBtn').addEventListener('click', () => { pintarFilas({}); $('listaEstado').textContent = 'Cargando…';
     $('listaHoja').classList.add('on'); refrescar(); clearInterval(timer); timer = setInterval(refrescar, 10000); });
   $('listaFilas').addEventListener('click', e => { const b = e.target.closest('[data-lista]'); if (!b) return;

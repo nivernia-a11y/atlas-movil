@@ -4,4 +4,11 @@ Página para **mirar** los gráficos de Atlas desde el móvil, sin el PC encendi
 Solo lectura: las velas las pide el navegador a la API pública de Binance spot
 (`data-api.binance.vision`, con respaldo en `api.binance.com`). No hay cuentas, claves ni datos personales.
 
+Botón **🎯 Operar** (`operar.js`): el botón «Analizar» de la pestaña Operar de Atlas, con el mismo motor traducido
+a JavaScript (motor «operar-2»). Siempre da LARGO o CORTO con stop, objetivos, tamaño (cortos con la mitad de riesgo)
+y la probabilidad de acierto histórica de las últimas 5.000 velas (casos, IC 95 % y azar), sin y con el diferencial
+de Quantfury (sin comisión; campo propio, 0 por defecto). Incluye el modo «Posición larga» para BTC y ADA (4 tramos,
+apalancamiento solo con beneficio hasta 2x, stops y liquidación; sin probar). **Sin ventaja demostrada, no es una
+recomendación** y no envía órdenes. El registro de análisis y tramos se guarda solo en el móvil.
+
 Gráficos: [TradingView Lightweight Charts](https://www.tradingview.com/lightweight-charts/) 5.2.1 (Apache 2.0, ver `LICENSE-lightweight-charts.txt`).
