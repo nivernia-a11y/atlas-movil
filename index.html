@@ -162,7 +162,7 @@ body.foco #zona{margin-top:0}
     <button class="chip" data-k="bb">Bollinger</button>
     <button class="chip" data-k="macd">MACD</button>
     <button class="chip" data-k="perfil">Perfil vol.</button>
-    <button class="chip" data-k="vd" title="Velas con delta (sin validar)">Velas Δ</button>
+    <button class="chip" data-k="vd" title="Velas con delta">Velas Δ</button>
     <button class="chip" id="compararBtn" aria-pressed="false">⇄ Comparar</button>
     <button class="chip" id="ajustesBtn" aria-label="Ajustes de indicadores">⚙</button>
     <button class="chip" id="alertaBtn">🔔 Alerta</button>
@@ -230,7 +230,7 @@ body.foco #zona{margin-top:0}
     <label>MACD lenta <input id="ajMs" inputmode="numeric"></label>
     <label>MACD señal <input id="ajMg" inputmode="numeric"></label>
   </div>
-  <h3 style="margin:14px 0 6px;font-size:13px">Velas con delta <span style="color:var(--dim);font-weight:400">(sin validar, sin avisos)</span></h3>
+  <h3 style="margin:14px 0 6px;font-size:13px">Velas con delta <span style="color:var(--dim);font-weight:400">(sin avisos)</span></h3>
   <div class="ajG">
     <label>Máximo/mínimo de N velas <input id="ajVdN" inputmode="numeric"></label>
     <label>Umbral de delta (%) <input id="ajVdU" inputmode="decimal"></label>
@@ -256,7 +256,7 @@ body.foco #zona{margin-top:0}
 <script src="lw-5.2.1.js"></script>
 <script src="patrones.js?v=4"></script>
 <script src="velas-delta.js?v=1"></script>
-<script src="operar.js?v=2"></script>
+<script src="operar.js?v=3"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -1393,7 +1393,7 @@ const velasDelta = (() => {
       if (r && r.estado !== 'ok') marcas.toast('Velas Δ: ' + r.motivo);
       else if (r) { const u = r.senales[r.senales.length - 1], d = moneda().dec;
         const ult = u ? ` Última: ${u.sentido === 'venta' ? 'VENTA' : 'COMPRA'} en ${fmt(u.entrada, d)}, stop ${fmt(u.stop, d)}.` : '';
-        marcas.toast(`Velas Δ (sin validar, no es para operar a ciegas): ${r.cuenta.compra} compras y ${r.cuenta.venta} ventas en ${r.velas} velas.${ult}`, 6000); } }
+        marcas.toast(`Velas Δ: ${r.cuenta.compra} compras y ${r.cuenta.venta} ventas en ${r.velas} velas.${ult}`, 6000); } }
   };
   ocultarVelas(!!st.vd);
   return {cambiar, sincronizar: () => { ocultarVelas(!!st.vd); if (req) req(); }};
