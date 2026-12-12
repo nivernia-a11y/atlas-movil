@@ -1280,13 +1280,23 @@ extras = (() => {
 // ============================================================================
 // VELAS CON DELTA (10-12-2026), igual que la casilla «Velas Δ» del Laboratorio de Atlas en el PC.
 // Dentro de cada vela: verde = volumen comprador agresor (taker buy), rojo = vendedor; borde azul con delta
-// positivo y rojo con negativo. Triángulo azul: máximo nuevo de N velas con delta negativo (venta, encima) o
-// mínimo nuevo con delta positivo (compra, debajo), en velas CERRADAS. Caja: entrada en el cierre y stop en la
-// mecha ± 0,1 % (línea amarilla). Cálculo en velas-delta.js (port de apps/features/velas_delta.py).
+// positivo y rojo con negativo. Flecha roja VENTA: máximo nuevo de N velas con delta negativo (encima); flecha verde COMPRA:
+// mínimo nuevo con delta positivo (debajo), en velas CERRADAS. Caja con rótulos de entrada y stop (mecha
+// ± 0,1 %, línea amarilla). Cálculo en velas-delta.js (port de apps/features/velas_delta.py).
 // SIN VALIDAR: solo para mirar, no genera avisos.
 // ============================================================================
 const velasDelta = (() => {
-  const COL = {azul:'#3d9bff', rojo:'#ff4d6a', gris:'#7d8fa3', verde:'#1fd18a', stop:'#f0c419', caja:'rgba(200,40,60,.30)', tri:'#4fb3ff'};
+  const COL = {azul:'#3d9bff', rojo:'#ff4d6a', gris:'#7d8fa3', verde:'#1fd18a', stop:'#f0c419', caja:'rgba(200,40,60,.26)',
+    compra:'#00e08a', venta:'#ff3d6e'};  // 12-12: compra verde y venta roja, con su etiqueta, para que se vea a la primera
+  // Etiqueta con fondo (píldora) en coordenadas de bitmap; alinear = 'left' | 'right' | 'center'.
+  const pildora = (g, txt, x, y, fondo, tinta, hr, vr, alinear) => {
+    g.font = `700 ${Math.round(10.5*vr)}px system-ui, sans-serif`;
+    const w = g.measureText(txt).width + 8*hr, h = 15*vr, x0 = alinear === 'right' ? x - w : alinear === 'center' ? x - w/2 : x;
+    g.fillStyle = fondo; g.beginPath();
+    if (g.roundRect) g.roundRect(x0, y - h/2, w, h, 4*hr); else g.rect(x0, y - h/2, w, h);
+    g.fill(); g.fillStyle = tinta; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x0 + 4*hr, y + 0.5*vr);
+    g.textBaseline = 'alphabetic'; return w;
+  };
   const T = 'rgba(0,0,0,0)';
   let cache = {key:null, res:null}, req = null, oculto = false;
   const ocultarVelas = on => {
@@ -1304,7 +1314,7 @@ const velasDelta = (() => {
   const prim = {attached(p) { req = p.requestUpdate; }, detached() {}, updateAllViews() {}, paneViews() { return [vista]; }};
   const vista = {zOrder: () => 'top', renderer: () => ({draw(target) {
     if (!st.vd || !D.length) return;
-    target.useBitmapCoordinateSpace(({context: g, horizontalPixelRatio: hr, verticalPixelRatio: vr}) => {
+    target.useBitmapCoordinateSpace(({context: g, horizontalPixelRatio: hr, verticalPixelRatio: vr, bitmapSize: bm}) => {
       const ts = chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return;
       const x0 = ts.logicalToCoordinate(0), x1 = ts.logicalToCoordinate(1);
       const esp = x0 != null && x1 != null ? Math.abs(x1 - x0) : 6;
@@ -1332,30 +1342,40 @@ const velasDelta = (() => {
       }
       const res = resultado();
       if (res && res.estado === 'ok') {
-        const idx = new Map(D.map((b, k) => [b.time, k]));
+        const idx = new Map(D.map((b, k) => [b.time, k])), rotulos = [];
         for (const s of res.senales) {
           const i = idx.get(s.time); if (i == null || i > z + 1) continue;
           const f = idx.has(s.fin_time) ? idx.get(s.fin_time) : i; if (f < a - 1) continue;
           const x = ts.logicalToCoordinate(i), xf = ts.logicalToCoordinate(f), ye = Y(s.entrada), ys = Y(s.stop);
           if (x == null || ye == null || ys == null) continue;
-          const venta = s.sentido === 'venta';
+          const venta = s.sentido === 'venta', col = venta ? COL.venta : COL.compra, dec = moneda().dec;
           if (st.vdCfg.ver_cajas) {
             const xa = (x - med)*hr, xb = ((xf == null ? x : xf) + med)*hr;
             g.fillStyle = COL.caja; g.fillRect(xa, Math.min(ye, ys)*vr, xb - xa, Math.abs(ys - ye)*vr);
-            g.strokeStyle = 'rgba(230,236,245,.85)'; g.lineWidth = 1.5*hr;
+            g.strokeStyle = col; g.lineWidth = 2*hr;  // entrada en el color de la operación
             g.beginPath(); g.moveTo(xa, ye*vr); g.lineTo(xb, ye*vr); g.stroke();
             g.strokeStyle = COL.stop; g.lineWidth = 2*hr;
             g.beginPath(); g.moveTo(xa, ys*vr); g.lineTo(xb, ys*vr); g.stroke();
-            g.font = `600 ${Math.round(10*vr)}px system-ui, sans-serif`; g.fillStyle = COL.stop;
-            g.textAlign = 'right'; g.fillText('STOP', xb - 2*hr, (ys + (venta ? -3 : 11))*vr); g.textAlign = 'left';  // a la derecha: el triángulo va a la izquierda
+            // rótulos con precio a la derecha de la caja (entrada y stop)
+            // si no caben a la derecha (caja junto a la última vela), van dentro de la caja, pegados a su borde derecho
+            // (y entonces por dentro de la caja, para no tapar la flecha que está fuera). Se pintan al final, encima de todo.
+            const fuera = xb + 95*hr > bm.width, xr = fuera ? xb - 3*hr : xb + 3*hr, al = fuera ? 'right' : 'left';
+            const hacia = venta ? 1 : -1;  // hacia dentro de la caja: en la venta el stop está arriba, en la compra abajo
+            // caja fina (menos de dos rótulos de alto): por fuera, cada rótulo en su lado de la caja
+            const k = fuera ? (Math.abs(ys - ye) >= 34 ? 1 : -1) : 0;
+            rotulos.push([`${venta ? 'Venta' : 'Compra'} ${fmt(s.entrada, dec)}`, xr, (ye - k*hacia*9)*vr, col, al]);
+            rotulos.push([`Stop ${fmt(s.stop, dec)}`, xr, (ys + (fuera ? k*hacia*9 : -hacia*8))*vr, COL.stop, al]);
           }
-          const b = D[i], yp = venta ? Y(b.high) - 7 : Y(b.low) + 7, t = Math.max(4, Math.min(7, esp*0.5));
-          if (yp == null || !Number.isFinite(yp)) continue;
-          g.fillStyle = COL.tri; g.beginPath();
-          if (venta) { g.moveTo((x - t)*hr, (yp - t)*vr); g.lineTo((x + t)*hr, (yp - t)*vr); g.lineTo(x*hr, yp*vr); }
-          else { g.moveTo((x - t)*hr, (yp + t)*vr); g.lineTo((x + t)*hr, (yp + t)*vr); g.lineTo(x*hr, yp*vr); }
-          g.closePath(); g.fill();
+          // flecha gruesa: COMPRA debajo de la vela apuntando arriba, VENTA encima apuntando abajo, con su etiqueta
+          const b = D[i], yb = venta ? Y(b.high) : Y(b.low); if (yb == null) continue;
+          const t = Math.max(5, Math.min(8, esp*0.6)), dir = venta ? -1 : 1, punta = yb + dir*4, base = punta + dir*t*1.6;
+          g.fillStyle = col; g.beginPath();
+          g.moveTo(x*hr, punta*vr); g.lineTo((x - t)*hr, base*vr); g.lineTo((x - t*0.4)*hr, base*vr);
+          g.lineTo((x - t*0.4)*hr, (base + dir*t)*vr); g.lineTo((x + t*0.4)*hr, (base + dir*t)*vr);
+          g.lineTo((x + t*0.4)*hr, base*vr); g.lineTo((x + t)*hr, base*vr); g.closePath(); g.fill();
+          if (esp >= 4) pildora(g, venta ? 'VENTA' : 'COMPRA', x*hr, (base + dir*(t + 10))*vr, col, '#05080d', hr, vr, 'center');
         }
+        for (const [txt, xr, y, fondo, al] of rotulos) pildora(g, txt, xr, y, fondo, '#05080d', hr, vr, al);
       }
       g.restore();
     });
@@ -1365,7 +1385,9 @@ const velasDelta = (() => {
     ocultarVelas(!!st.vd); cache.key = null; if (req) req();
     if (st.vd) { const r = resultado();
       if (r && r.estado !== 'ok') marcas.toast('Velas Δ: ' + r.motivo);
-      else if (r) marcas.toast(`Velas Δ (sin validar): ${r.cuenta.venta} ventas y ${r.cuenta.compra} compras en ${r.velas} velas. Sin avisos.`); }
+      else if (r) { const u = r.senales[r.senales.length - 1], d = moneda().dec;
+        const ult = u ? ` Última: ${u.sentido === 'venta' ? 'VENTA' : 'COMPRA'} en ${fmt(u.entrada, d)}, stop ${fmt(u.stop, d)}.` : '';
+        marcas.toast(`Velas Δ (sin validar, no es para operar a ciegas): ${r.cuenta.compra} compras y ${r.cuenta.venta} ventas en ${r.velas} velas.${ult}`, 6000); } }
   };
   ocultarVelas(!!st.vd);
   return {cambiar, sincronizar: () => { ocultarVelas(!!st.vd); if (req) req(); }};
