@@ -333,8 +333,18 @@ const chart = LW.createChart($('graf'), {
   kineticScroll: {touch:true, mouse:false},
 });
 
+// Línea del precio actual: discontinua, de 1 px y con la etiqueta del precio exacto en el eje derecho.
+// Color FIJO (verde si la vela en curso sube, rojo si baja): sin él, la librería usa el color de la vela,
+// y con «Velas Δ» encendido las velas son transparentes y la línea y la etiqueta desaparecían.
 const velas = chart.addSeries(LW.CandlestickSeries, {upColor:C.up, downColor:C.down, borderUpColor:C.up, borderDownColor:C.down,
-  wickUpColor:C.up, wickDownColor:C.down, priceLineStyle:LW.LineStyle.Dotted});
+  wickUpColor:C.up, wickDownColor:C.down, priceLineVisible:true, lastValueVisible:true,
+  priceLineWidth:1, priceLineStyle:LW.LineStyle.Dashed, priceLineColor:C.up});
+let colorPrecio = C.up;
+const lineaPrecio = (v) => {
+  if (!v) return;
+  const c = v.close >= v.open ? C.up : C.down;
+  if (c !== colorPrecio) { colorPrecio = c; velas.applyOptions({priceLineColor: c}); }
+};
 const volumen = chart.addSeries(LW.HistogramSeries, {priceScaleId:'vol', priceFormat:{type:'volume'}, lastValueVisible:false, priceLineVisible:false});
 chart.priceScale('vol').applyOptions({scaleMargins:{top:0.8, bottom:0}});
 const linea = color => ({color, lineWidth:1.5, lastValueVisible:false, priceLineVisible:false, crosshairMarkerVisible:false});
@@ -408,9 +418,11 @@ const pintar = (todo) => {
   const last = D[D.length-1];
   if (todo) {
     velas.setData(D);
+    lineaPrecio(last);
     for (const k in SERIES) SERIES[k].setData(on(k) ? IND[k] : []);
   } else if (last) {
     velas.update(last);
+    lineaPrecio(last);
     for (const k in SERIES) if (on(k)) SERIES[k].update(IND[k][IND[k].length-1]);
   }
   leyenda(null);
