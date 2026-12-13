@@ -10,4 +10,10 @@ y la probabilidad de acierto histórica de las últimas 5.000 velas (casos, IC 9
 de Quantfury (sin comisión; campo propio, 0 por defecto). Incluye el modo «Posición larga» para BTC y ADA (4 tramos,
 apalancamiento solo con beneficio hasta 2x, stops y liquidación; sin probar). No envía órdenes. El registro de análisis y tramos se guarda solo en el móvil.
 
+Botón **📊 Sentimiento** (`sentimiento.js` + `sentimiento-motor.js`): el panel «Sentimiento técnico» de Atlas con el
+MISMO motor que el PC (`sentimiento-motor.js` es copia exacta de `apps/api/static/sentimiento-motor.js` de atlas-quant).
+11 indicadores en dos bloques (osciladores y tendencia) con votos ponderados por correlación (cada bloque es un factor),
+medidor de cinco zonas, temporalidades 5m-1d con ALINEADO, contexto (delta/CVD, funding, interés abierto, C3), línea en
+el tiempo e historial de la misma zona a 6/24/72 velas frente al azar. Lecturas guardadas en el móvil (`atlasSentReg`).
+
 Gráficos: [TradingView Lightweight Charts](https://www.tradingview.com/lightweight-charts/) 5.2.1 (Apache 2.0, ver `LICENSE-lightweight-charts.txt`).
