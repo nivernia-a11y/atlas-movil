@@ -273,7 +273,8 @@
         <div><span>Distancia al stop · ATR</span><b>${f(tm.distancia_stop_pct, 2)} % · ${px(pl.atr)}</b></div>
         <div><span>Objetivo 1 (1 R)</span><b style="color:var(--up)">${px(pl.objetivo1)}</b></div>
         <div><span>Objetivo 2 (2 R)</span><b style="color:var(--up)">${px(pl.objetivo2)}</b></div></div>
-      ${avisos.map(x => `<div class="seAv">⚠ ${esc(x)}</div>`).join('')}
+      ${avisos.map(x => `<div class="seAv">⚠ ${esc(x)}</div>`).join('')}<!--NIV-->
+      <h3>Niveles cercanos y tamaño · plan ${pl.sentido.toLowerCase()} en ${esc(tfSel)}</h3>
       <table><tr><th>Nivel cercano</th><th>Precio</th><th>Dist.</th><th>Benef./riesgo${c.diferencial_pct ? ' · con dif.' : ''}</th></tr>
         ${ob.a_favor.slice(0, 6).map(fila).join('') || '<tr><td colspan="4" class="izq seDim">sin niveles por delante</td></tr>'}
         ${ob.entre_entrada_y_stop.length ? '<tr><th colspan="4" style="text-align:left">Entre la entrada y el stop</th></tr>' + ob.entre_entrada_y_stop.slice(0, 4).map(fila).join('') : ''}</table>
@@ -313,6 +314,7 @@
       : '<span class="seAl" style="background:#1a212b;color:#7d8fa3">sin alinear</span>';
     const h = res.historial || [], ref = u.zona === 0 ? 'sube' : 'a favor';
     const fl = u.cambio && u.cambio.flecha ? `<span style="color:${u.cambio.flecha > 0 ? '#22e6d8' : '#ff4d6a'}">${u.cambio.flecha > 0 ? '▲' : '▼'}</span> ` : '';
+    const plan = htmlPlan(u).split('<!--NIV-->');  // orden pedido por Jose: plan → temporalidades → niveles cercanos
     cu.innerHTML = `<div class="seZona">${fl}<span style="color:${COL[u.zona]}">${esc(u.nombre)}</span> <small>${fs(u.puntuacion, 0)}</small></div>
       ${u.cambio && u.cambio.flecha ? `<div class="seDim">Cambia desde ${esc(M.ZONAS[u.cambio.de])} en la vela anterior.</div>` : ''}
       <canvas id="seBars"></canvas><canvas id="seGauge"></canvas>
@@ -320,7 +322,7 @@
         <div><span>Osciladores</span><b>${fs(u.osciladores)}</b></div><div><span>Tendencia</span><b>${fs(u.tendencia)}</b></div>
         <div class="ancho"><span>Régimen (fijo: ATR % > 1,5 × mediana → alta volatilidad; ADX ≥ 25 → tendencia; si no, rango)</span><b>${esc(u.regimen_nombre)} <span class="seDim">ADX ${f(u.adx, 0)} · ATR ${f(u.atr_pct, 2)} % · pesos osc. ${f(u.pesos_bloques[0], 1)} / tend. ${f(u.pesos_bloques[1], 1)}</span></b></div>
         ${(u.divergencias || []).map(x => `<div class="ancho"><span>${esc(x.nombre)}</span><b style="color:${x.sentido > 0 ? '#22e6d8' : '#ff4d6a'}">${esc(x.texto)} <span class="seDim">hace ${x.hace} velas</span></b></div>`).join('')}</div>
-      ${htmlPlan(u)}
+      ${plan[0]}
       <h3>Temporalidades ${tag}</h3>
       <table>${MTF.map(t => { const x = mtf[t], z = x && x.zona !== null ? x.zona : null, pr = x ? x.prob : null;
         const dv = x && x.div && x.div.length ? ` <span style="color:${x.div[0].sentido > 0 ? '#22e6d8' : '#ff4d6a'}">◆</span>` : '';
@@ -328,6 +330,7 @@
           <td style="color:${z === null ? '#7d8fa3' : COL[z]}">${z === null ? (x ? 'sin datos' : '…') : M.ZONAS[z]}
           ${pr ? `<div class="seDim">${x.sentido === 'LARGO' ? '▲' : '▼'} ${pr.zona.n ? f(pr.zona.acierto_pct, 0) + ' %' : '—'} en ${pr.zona.n} · ${etiqueta(pr)}</div>` : ''}</td></tr>`; }).join('')}</table>
       <div class="seDim">Debajo de cada zona: acierto del plan de esa temporalidad en la misma zona y si es mejor que el azar. Toca una para verla aquí y en el gráfico. ◆ = divergencia.</div>
+      ${plan[1] || ''}
       <h3>Línea en el tiempo · últimas 160 velas</h3><canvas id="seLinea"></canvas>
       <h3>Flujo · no mueve la aguja</h3>
       ${ctx ? `<div class="seKv"><div><span>Delta 20 velas</span><b>${ctx.delta === null ? '—' : fs(ctx.delta, 1) + ' %'}${ctx.cvd === null ? '' : ctx.cvd > 0 ? ' · CVD ↑' : ' · CVD ↓'}</b></div>
