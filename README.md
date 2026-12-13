@@ -4,16 +4,18 @@ Página para **mirar** los gráficos de Atlas desde el móvil, sin el PC encendi
 Solo lectura: las velas las pide el navegador a la API pública de Binance spot
 (`data-api.binance.vision`, con respaldo en `api.binance.com`). No hay cuentas, claves ni datos personales.
 
-Botón **🎯 Operar** (`operar.js`): el botón «Analizar» de la pestaña Operar de Atlas, con el mismo motor traducido
-a JavaScript (motor «operar-2»). Siempre da LARGO o CORTO con stop, objetivos, tamaño (cortos con la mitad de riesgo)
-y la probabilidad de acierto histórica de las últimas 5.000 velas (casos, IC 95 % y azar), sin y con el diferencial
-de Quantfury (sin comisión; campo propio, 0 por defecto). Incluye el modo «Posición larga» para BTC y ADA (4 tramos,
-apalancamiento solo con beneficio hasta 2x, stops y liquidación; sin probar). No envía órdenes. El registro de análisis y tramos se guarda solo en el móvil.
+Botón **📊 Sentimiento** (`sentimiento.js` + `sentimiento-motor.js`): el panel «Sentimiento técnico» 2.0 de Atlas con
+el MISMO motor que el PC (`sentimiento-motor.js` es copia exacta de `apps/api/static/sentimiento-motor.js` de atlas-quant,
+motor «senti-2»). 11 indicadores en dos bloques (osciladores y tendencia) con votos ponderados por correlación y peso de
+cada bloque según el régimen (tendencia, rango o alta volatilidad, fijado de antemano), divergencias precio-RSI, flecha
+de cambio de zona, medidor de cinco zonas y temporalidades 5m-1d con ALINEADO y la fiabilidad de cada una.
 
-Botón **📊 Sentimiento** (`sentimiento.js` + `sentimiento-motor.js`): el panel «Sentimiento técnico» de Atlas con el
-MISMO motor que el PC (`sentimiento-motor.js` es copia exacta de `apps/api/static/sentimiento-motor.js` de atlas-quant).
-11 indicadores en dos bloques (osciladores y tendencia) con votos ponderados por correlación (cada bloque es un factor),
-medidor de cinco zonas, temporalidades 5m-1d con ALINEADO, contexto (delta/CVD, funding, interés abierto, C3), línea en
-el tiempo e historial de la misma zona a 6/24/72 velas frente al azar. Lecturas guardadas en el móvil (`atlasSentReg`).
+Desde el 13-12-2026 incluye todo lo de la antigua pestaña **Operar** (ya sin botón): plan de escenario siempre con
+dirección (invalidación entre el último giro y 1,5 ATR, stop, objetivos 1 R y 2 R, niveles cercanos con su
+beneficio/riesgo, liquidez estimada), probabilidad de acierto histórica de ese plan con IC 95 % frente al azar y la
+etiqueta «no mejor que el azar» cuando toca, todo sin y con el diferencial de Quantfury, tamaño con capital y riesgo
+(cortos con la mitad), seguimiento hacia delante de cada lectura apuntada (`atlasSentReg`) y el modo «Posición larga»
+para BTC y ADA con los mismos tramos apuntados (`atlasOperarPos`). `operar.js` se carga solo como motor (Posición larga
+y liquidez estimada). Flujo aparte (delta/CVD, funding, interés abierto, largos/cortos) y contexto (C3). No envía órdenes.
 
 Gráficos: [TradingView Lightweight Charts](https://www.tradingview.com/lightweight-charts/) 5.2.1 (Apache 2.0, ver `LICENSE-lightweight-charts.txt`).
