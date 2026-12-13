@@ -1,4 +1,8 @@
-/* Atlas · pestaña «Operar» del móvil: botón «Analizar» (siempre LARGO o CORTO) y modo «Posición larga» (BTC y ADA).
+/* Atlas · motor de «Operar» del móvil (operar-2) y modo «Posición larga» (BTC y ADA).
+ *
+ * 13-12-2026: la pestaña Operar ya no tiene botón en el móvil: lo absorbe «📊 Sentimiento técnico» (sentimiento.js),
+ * que usa de aquí la Posición larga (posicion), la liquidez estimada (liquidezUltima) y el registro antiguo
+ * (estadisticas). La pantalla de abajo se queda sin enlazar por si hiciera falta volver atrás.
  *
  * Traducción a JavaScript de apps/features/operar.py (motor «operar-2») y apps/features/posicion_larga.py de Atlas:
  * mismas reglas, mismos valores por defecto y el mismo resultado con las mismas velas (comprobado contra Python).
@@ -554,7 +558,16 @@
     return out;
   }
 
-  const motor = {VERSION_MOTOR, AVISO, CFG0, TFS, analizar, resolver, estadisticas, rrNeto, normalizar, validar, posicion, liquidacion, wilson};
+  // Liquidez estimada viva en la última vela (para los niveles del plan de Sentimiento técnico)
+  function liquidezUltima(filas) {
+    const v = normalizar(filas);
+    if (v.length < 30) return null;
+    const l = liquidezSerie(v, atrSerie(v));
+    return l[l.length - 1];
+  }
+
+  const motor = {VERSION_MOTOR, AVISO, CFG0, TFS, analizar, resolver, estadisticas, rrNeto, normalizar, validar, posicion, liquidacion, wilson,
+    liquidezUltima};
   if (typeof module !== 'undefined' && module.exports) { module.exports = motor; return; }
 
   // =========================================================================================== pantalla del móvil
