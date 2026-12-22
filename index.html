@@ -80,6 +80,22 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 #hoja ol{margin:0 0 14px;padding-left:20px}#hoja li{margin:6px 0}
 #hoja p{margin:0 0 10px;color:var(--dim);font-size:14px}
 @media(max-width:430px){#estado span{display:none}}
+/* Portada: semáforo diario y freno de pérdidas */
+#portada{display:flex;gap:6px;padding:2px 12px 4px}
+#portada button{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);
+  color:var(--ink);font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer;text-align:left}
+#portada i{flex:none;width:11px;height:11px;border-radius:50%;background:#55606e}#portada b{flex:none;letter-spacing:.04em}
+#portada span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#semBtn{flex:1 1 0}#frBtn{flex:0 1 auto}
+#portada .verde{border-color:var(--up)}#portada .verde i{background:var(--up);box-shadow:0 0 8px var(--up)}#portada .verde b{color:var(--up)}
+#portada .rojo{border-color:var(--down)}#portada .rojo i{background:var(--down);box-shadow:0 0 8px var(--down)}#portada .rojo b{color:var(--down)}
+#portada .cerca{border-color:var(--orange)}#portada .cerca i{background:var(--orange)}#portada .cerca b{color:var(--orange)}
+#semDet p{margin:0 0 10px;font-size:15px}#semDet .g{font-size:24px;font-weight:800}
+#frParar:not(:empty){margin:0 0 12px;padding:10px 12px;border:1px solid var(--down);background:rgba(255,77,106,.14);border-radius:10px;font-weight:700;color:#ffb3bd}
+.frB{margin:0 0 12px;font-size:14px;font-variant-numeric:tabular-nums}.frB div{display:flex;justify-content:space-between}
+.frB s{display:block;height:8px;margin-top:5px;border-radius:4px;background:#1a212b;overflow:hidden}.frB s i{display:block;height:100%}
+#frPierdo{border-color:var(--down);color:var(--down);flex:1}#frGano{border-color:var(--up);color:var(--up);flex:1}
+#frLista .alLoc:last-child{margin-bottom:12px}
 #alertaBtn{border-color:var(--pink);color:var(--pink)}
 .alP{margin:0 0 10px;color:var(--dim);font-size:14px}
 .alL{display:block;margin:0 0 10px;color:var(--ink);font-size:14px}
@@ -95,12 +111,13 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 #compararBtn[aria-pressed=true],#pantallaBtn[aria-pressed=true]{color:#ffd166;border-color:#ffd166}
 #cmpTxt{color:#ffd166}
 /* Pantalla completa / modo foco: solo el gráfico y la barra de abajo */
-body.foco header,body.foco .precio,body.foco #monedas,body.foco #tfs{display:none}
+body.foco header,body.foco .precio,body.foco #portada,body.foco #monedas,body.foco #tfs{display:none}
 body.foco #zona{margin-top:0}
 /* En horizontal (móvil tumbado) se compacta la cabecera para dejar sitio al gráfico */
 @media (orientation:landscape) and (max-height:520px){
   header{padding:4px 12px 2px}header img{width:22px;height:22px}
   .precio{padding:0 12px 2px}#nombre{display:none}#ult{font-size:20px}
+  #portada{padding:0 12px 2px}#portada button{min-height:26px}
   .fila{padding:2px 12px}.chip{min-height:30px}.barra{padding:4px 12px}.barra .chip{min-height:30px}
 }
 .barra .chip[data-k=bb][aria-pressed=true]{color:#8ab4ff;border-color:#8ab4ff;box-shadow:none}
@@ -141,6 +158,10 @@ body.foco #zona{margin-top:0}
     <div id="var"></div>
     <div id="cuenta" title="Tiempo hasta el cierre de la vela"></div>
   </div>
+  <div id="portada">
+    <button id="semBtn" class="sin_datos" aria-expanded="false"><i></i><b>BTC DIARIO</b><span>cargando…</span></button>
+    <button id="frBtn"><i></i><b>FRENO</b><span></span></button>
+  </div>
   <nav class="fila" id="monedas" aria-label="Moneda"></nav>
   <nav class="fila tf" id="tfs" aria-label="Temporalidad"></nav>
   <div id="zona">
@@ -173,6 +194,23 @@ body.foco #zona{margin-top:0}
     <button class="chip" id="ir" data-k="ir" aria-pressed="false">Ir al final</button>
   </div>
 </div>
+<div id="semHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="semHojaT"><div>
+  <h2 id="semHojaT">Semáforo diario</h2>
+  <div id="semDet"></div>
+  <button class="chip" id="semOk">Cerrar</button>
+</div></div>
+<div id="frHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="frHojaT"><div>
+  <h2 id="frHojaT">Freno de pérdidas</h2>
+  <div id="frParar" role="alert"></div>
+  <div id="frBarras"></div>
+  <label class="alL">Resultado de la operación ($) <input id="frImporte" inputmode="decimal" autocomplete="off" placeholder="12,50"></label>
+  <div class="alF"><button class="chip" id="frPierdo">He perdido</button><button class="chip" id="frGano">He ganado</button></div>
+  <p class="alP" id="frMsg" role="status"></p>
+  <div id="frLista"></div>
+  <label class="alL">Tu capital ($) <input id="frCapital" inputmode="decimal" autocomplete="off"></label>
+  <div class="alF"><button class="chip" id="frCapOk">Guardar capital</button><button class="chip" id="frCerrar">Cerrar</button></div>
+  <p class="alP" style="font-size:12px">Avisa al perder el 2 % en el día o el 5 % en la semana (de lunes a domingo, hora de España). Solo cuenta lo que apuntes aquí y se queda en este móvil.</p>
+</div></div>
 <div id="patHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="patHojaT"><div>
   <h2 id="patHojaT">Patrones</h2>
   <div id="patDet"></div>
@@ -258,7 +296,8 @@ body.foco #zona{margin-top:0}
 <script src="velas-delta.js?v=1"></script>
 <script src="operar.js?v=4"></script>
 <script src="sentimiento-motor.js?v=2"></script>
-<script src="sentimiento.js?v=3"></script>
+<script src="decision.js?v=1"></script>
+<script src="sentimiento.js?v=4"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -1099,6 +1138,83 @@ marcas = (() => {
     cerrarLista(); if (b.dataset.lista !== st.s) extras.cambiarMoneda(b.dataset.lista); });
   $('listaCerrar').addEventListener('click', cerrarLista);
   $('listaHoja').addEventListener('click', e => { if (e.target.id === 'listaHoja') cerrarLista(); });
+})();
+
+// ============================================================================
+// PORTADA: semáforo diario de BTC y freno de pérdidas. Las cuentas están en decision.js (el mismo fichero que el PC).
+// ============================================================================
+(() => {
+  const DEC = AtlasDecision, CLAVE = 'atlasFreno', BTC = {s:'BTCUSDT'};
+  const leerF = () => { try { const x = JSON.parse(localStorage.getItem(CLAVE) || '[]'); return Array.isArray(x) ? x.filter(r => isFinite(r.t) && isFinite(r.importe)) : []; } catch { return []; } };
+  const num = t => { t = String(t).trim().replace(/[\s$€]/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');  // «1.000» = mil
+    return t === '' ? NaN : Number(t); };
+  const signo = (x, d) => (x > 0 ? '+' : '') + fmt(x, d);
+  const abrir = (id, si) => $(id).classList.toggle('on', si);
+  let sem = null, timer = null;
+
+  // --- Semáforo: cierre diario de BTC frente a su media de 200 días; se mira cada 10 minutos ---
+  const pintarSem = () => {
+    const b = $('semBtn'), t = b.querySelector('b'), p = b.querySelector('span');
+    b.className = sem.estado;
+    if (sem.estado === 'sin_datos') { t.textContent = 'BTC DIARIO'; p.textContent = 'sin datos';
+      $('semDet').innerHTML = `<p>${sem.motivo}</p>`; return; }
+    const v = sem.estado === 'verde';
+    t.textContent = v ? 'VERDE' : 'ROJO';
+    p.textContent = `BTC ${signo(sem.dist, 1)} %`;
+    $('semDet').innerHTML = `<p class="g" style="color:${v ? C.up : C.down}">${v ? 'VERDE' : 'ROJO'}</p>
+      <p>Bitcoin cerró el día en <b>${fmt(sem.cierre, 0)} $</b>. Su media de 200 días está en <b>${fmt(sem.media, 0)} $</b> (${signo(sem.dist, 1)} %).</p>
+      <p>Lleva ${sem.dias_minimo ? 'al menos ' : ''}${sem.dias} días en ${sem.estado}.</p>
+      <p>Pasa a ${v ? 'rojo si un día cierra por debajo' : 'verde si un día cierra por encima'} de ${fmt(sem.media, 0)} $. La media se mueve un poco cada día.</p>`;
+  };
+  const mirar = async () => {
+    clearTimeout(timer); let espera = 600000;
+    try { const k = await pedir('/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=500', API(BTC).bases), ahora = Date.now();
+      sem = DEC.semaforo(k.filter(x => +x[6] < ahora).map(x => ({time:x[0]/1000, close:+x[4]})), ahora); pintarSem();
+    } catch { espera = 30000; if (!sem || sem.estado === 'sin_datos') { sem = {estado:'sin_datos', motivo:'Binance no responde. Se reintenta solo.'}; pintarSem(); } }
+    timer = setTimeout(mirar, espera);
+  };
+
+  // --- Freno: lo que Jose apunta frente al 2 % del día y el 5 % de la semana ---
+  const barra = (t, pc, tope, $$) => { const gasto = Math.max(0, Math.min(1, -pc/tope));
+    return `<div class="frB"><div><span>${t}</span><b style="color:${pc < 0 ? C.down : pc > 0 ? C.up : 'inherit'}">${signo($$, 2)} $ · ${signo(pc, 1)} % <span style="color:var(--dim);font-weight:400">(tope −${tope} %)</span></b></div>
+      <s><i style="width:${100*gasto}%;background:${gasto >= 1 ? C.down : gasto >= .5 ? '#ffb547' : C.up}"></i></s></div>`; };
+  const pintarFreno = () => {
+    const filas = leerF(), cap = AtlasSentimiento.capital(), e = DEC.freno(filas, {capital:cap.valor}), b = $('frBtn');
+    const gasto = Math.max(-e.dia_pct/e.tope_dia_pct, -e.semana_pct/e.tope_semana_pct);
+    b.className = e.parar ? 'rojo' : gasto >= .5 ? 'cerca' : filas.length ? 'verde' : '';
+    b.querySelector('b').textContent = e.parar ? 'PARA' : 'FRENO';
+    b.querySelector('span').textContent = !cap.puesto ? 'pon tu capital' : e.semana_pct <= -e.tope_semana_pct ? `semana ${signo(e.semana_pct, 1)} %` : `hoy ${signo(e.dia_pct, 1)} %`;
+    $('frParar').textContent = e.motivos.join(' ');
+    $('frBarras').innerHTML = barra('Hoy', e.dia_pct, e.tope_dia_pct, e.dia) + barra('Esta semana', e.semana_pct, e.tope_semana_pct, e.semana);
+    $('frLista').innerHTML = filas.slice(-5).reverse().map((r, i) => `<div class="alLoc"><span>${new Date(r.t).toLocaleString('es-ES', {timeZone:'Europe/Madrid', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'})} ·
+      <b style="color:${r.importe < 0 ? C.down : C.up}">${signo(r.importe, 2)} $</b></span><button class="chip" data-frq="${filas.length - 1 - i}" aria-label="Borrar este apunte">✕</button></div>`).join('');
+    return e;
+  };
+  const msg = (t, mal) => { $('frMsg').textContent = t; $('frMsg').style.color = mal ? C.down : ''; };
+  const apuntar = s => {
+    const v = Math.abs(num($('frImporte').value));
+    if (!AtlasSentimiento.capital().puesto) { msg('Primero guarda tu capital: sin él no se puede calcular el tanto por ciento.', true); $('frCapital').focus(); return; }
+    if (!(v > 0)) { msg('Pon cuánto has ganado o perdido.', true); $('frImporte').focus(); return; }
+    const filas = leerF(); filas.push({t:Date.now(), importe:s*v});
+    try { localStorage.setItem(CLAVE, JSON.stringify(filas.slice(-500))); } catch { msg('Este móvil no deja guardar datos.', true); return; }
+    $('frImporte').value = ''; msg('Apuntado.'); const e = pintarFreno();
+    if (e.parar) { $('frHoja').firstElementChild.scrollTop = 0; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+  };
+  $('semBtn').addEventListener('click', () => { if (sem) abrir('semHoja', true); });
+  $('semOk').addEventListener('click', () => abrir('semHoja', false));
+  $('frBtn').addEventListener('click', () => { msg(''); $('frCapital').value = AtlasSentimiento.capital().puesto ? String(AtlasSentimiento.capital().valor).replace('.', ',') : ''; pintarFreno(); abrir('frHoja', true); });
+  $('frPierdo').addEventListener('click', () => apuntar(-1));
+  $('frGano').addEventListener('click', () => apuntar(1));
+  $('frCapOk').addEventListener('click', () => { try { AtlasSentimiento.fijarCapital(num($('frCapital').value)); msg('Capital guardado (también vale para el plan del Sentimiento).'); } catch (e) { msg(e.message, true); } pintarFreno(); });
+  $('frLista').addEventListener('click', e => { const b = e.target.closest('[data-frq]'); if (!b) return;
+    const filas = leerF(); filas.splice(+b.dataset.frq, 1); try { localStorage.setItem(CLAVE, JSON.stringify(filas)); } catch {} msg('Borrado.'); pintarFreno(); });
+  $('frCerrar').addEventListener('click', () => abrir('frHoja', false));
+  for (const id of ['semHoja', 'frHoja']) $(id).addEventListener('click', e => { if (e.target.id === id) abrir(id, false); });
+  // El Sentimiento lee de aquí el freno y el semáforo
+  window.AtlasPortada = {parar: () => DEC.freno(leerF(), {capital:AtlasSentimiento.capital().valor}).motivos, semaforo: () => sem};
+  pintarFreno(); mirar();
+  setInterval(pintarFreno, 60000);  // a medianoche y el lunes se pone a cero solo
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintarFreno(); mirar(); } });
 })();
 
 // ============================================================================
