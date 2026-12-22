@@ -305,10 +305,10 @@ body.foco #zona{margin-top:0}
 <script src="patrones.js?v=4"></script>
 <script src="velas-delta.js?v=1"></script>
 <script src="operar.js?v=4"></script>
-<script src="sentimiento-motor.js?v=2"></script>
-<script src="decision.js?v=1"></script>
+<script src="sentimiento-motor.js?v=3"></script>
+<script src="decision.js?v=2"></script>
 <script src="cartera-motor.js?v=1"></script>
-<script src="sentimiento.js?v=4"></script>
+<script src="sentimiento.js?v=5"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -996,8 +996,7 @@ $('alEnviar').addEventListener('click', () => {
     abrirTelegram(`/rsi ${m.t} ${alTf} ${nivel}` + ($('alSiempre').checked ? ' siempre' : '') + (nota ? ' ' + nota : ''));
     return;
   }
-  const raw = $('alPrecio').value.trim().replace(/\s/g, '');
-  const v = Number(raw.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  const v = AtlasDecision.numero($('alPrecio').value, D.length ? D[D.length-1].close : null);  // «0.760» = 0,76; «95.000» = 95000
   if (!(v > 0)) { $('alMsg').textContent = 'Escribe un precio válido, por ejemplo 95000 o 0,85.'; $('alPrecio').focus(); return; }
   abrirTelegram(`/alerta ${m.t} ${precioTexto(v, m.dec)}` + (nota ? ' ' + nota : ''));
 });
@@ -1157,8 +1156,7 @@ marcas = (() => {
 (() => {
   const DEC = AtlasDecision, CLAVE = 'atlasFreno', BTC = {s:'BTCUSDT'};
   const leerF = () => { try { const x = JSON.parse(localStorage.getItem(CLAVE) || '[]'); return Array.isArray(x) ? x.filter(r => isFinite(r.t) && isFinite(r.importe)) : []; } catch { return []; } };
-  const num = t => { t = String(t).trim().replace(/[\s$€]/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');  // «1.000» = mil
-    return t === '' ? NaN : Number(t); };
+  const num = t => DEC.numero(t);  // «1.000» = mil
   const signo = (x, d) => (x > 0 ? '+' : '') + fmt(x, d);
   const abrir = (id, si) => $(id).classList.toggle('on', si);
   let sem = null, timer = null;

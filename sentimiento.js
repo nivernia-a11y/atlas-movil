@@ -44,8 +44,8 @@
   // Ajustes del plan: los propios o, la primera vez, los que Jose tenía en Operar (capital, riesgo, diferencial…)
   function cfg() {
     const M = AtlasSentiMotor;
-    let base = leer(AJ, null);
-    if (!base) { const op = leer(AJ_OP, {}); base = {}; ['capital', 'riesgo_pct', 'diferencial_pct', 'stop_atr', 'horizonte'].forEach(k => { if (op[k] != null) base[k] = op[k]; }); }
+    let base = AtlasDecision.costeAlDia(leer(AJ, null), M.CFG0.diferencial_pct);
+    if (!base) { const op = leer(AJ_OP, {}); base = {}; ['capital', 'riesgo_pct', 'diferencial_pct', 'stop_atr', 'horizonte'].forEach(k => { if (op[k] != null && !(k === 'diferencial_pct' && !(op[k] > 0))) base[k] = op[k]; }); }
     try { return M.validar(base); } catch (e) { return M.validar({}); }
   }
 
@@ -53,7 +53,7 @@
   function capital() { const a = leer(AJ, null), b = leer(AJ_OP, null); return {valor: cfg().capital, puesto: !!(a && a.capital != null || b && b.capital != null)}; }
   function fijarCapital(x) {
     if (!(x > 0)) throw new Error('Pon tu capital en dólares.');
-    escribir(AJ, AtlasSentiMotor.validar(Object.assign({}, cfg(), {capital: x}))); if (o) pintarAjustes();
+    escribir(AJ, Object.assign({coste_revisado: 1}, AtlasSentiMotor.validar(Object.assign({}, cfg(), {capital: x})))); if (o) pintarAjustes();
   }
   // «NO OPERAR» (decision.js): neutral, sin ventaja frente al azar o freno saltado. El plan y el registro no cambian
   const decidir = (zona, prob) => AtlasDecision.decidir({zona, prob, parar: global.AtlasPortada ? AtlasPortada.parar() : []});
@@ -98,18 +98,18 @@
         <div class="seForm" style="margin-top:8px">${CAMPOS.map(([k, t]) => `<label>${t}<input id="seA_${k}" inputmode="decimal"></label>`).join('')}</div>
         <div class="seFila"><button class="chip" id="seAjOk">Guardar ajustes</button><button class="chip" id="seAjDef">Valores normales</button></div>
         <div class="seErr" id="seAjErr"></div>
-        <div class="seDim">Quantfury no cobra comisión: el único coste es el diferencial (0 hasta que lo midas). En cortos se arriesga la mitad. Se guarda solo en este móvil.</div></details>`;
+        <div class="seDim">Quantfury no cobra comisión: el coste es el diferencial (0,30 % por lado hasta que lo midas). En cortos se arriesga la mitad. Se guarda solo en este móvil.</div></details>`;
     document.body.appendChild(d);
     d.querySelector('#seCerrar').onclick = () => d.classList.remove('on');
     d.querySelector('#seAjOk').onclick = guardarAjustes;
-    d.querySelector('#seAjDef').onclick = () => { try { localStorage.removeItem(AJ); } catch (e) {} escribir(AJ, AtlasSentiMotor.CFG0); pintarAjustes(); calcular(); };
+    d.querySelector('#seAjDef').onclick = () => { try { localStorage.removeItem(AJ); } catch (e) {} escribir(AJ, Object.assign({coste_revisado: 1}, AtlasSentiMotor.CFG0)); pintarAjustes(); calcular(); };
     return d;
   }
   function pintarAjustes() { const c = cfg(); CAMPOS.forEach(([k]) => { o.el.querySelector('#seA_' + k).value = String(c[k]).replace('.', ','); }); }
   function guardarAjustes() {
     const err = o.el.querySelector('#seAjErr'), nuevo = {};
-    CAMPOS.forEach(([k]) => { let t = String(o.el.querySelector('#seA_' + k).value).trim().replace(/\s/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); nuevo[k] = Number(t); });
-    try { AtlasSentiMotor.validar(nuevo); escribir(AJ, nuevo); err.style.color = 'var(--up)'; err.textContent = 'Guardado.'; calcular(); }
+    CAMPOS.forEach(([k]) => { nuevo[k] = AtlasDecision.numero(o.el.querySelector('#seA_' + k).value); });
+    try { AtlasSentiMotor.validar(nuevo); escribir(AJ, Object.assign({coste_revisado: 1}, nuevo)); err.style.color = 'var(--up)'; err.textContent = 'Guardado.'; calcular(); }
     catch (e) { err.style.color = ''; err.textContent = e.message; }
   }
 
@@ -429,9 +429,7 @@
   }
   function apuntarTramo() {
     const err = o.el.querySelector('#seTrErr');
-    let t = String(o.el.querySelector('#seTr_p').value).trim().replace(/\s/g, '');
-    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
-    const precio = Number(t);
+    const precio = AtlasDecision.numero(o.el.querySelector('#seTr_p').value, pos && pos.precio);
     if (!(precio > 0)) { err.textContent = 'Pon el precio al que abriste el tramo.'; return; }
     const datos = posGuardada(), n = Number(o.el.querySelector('#seTr_n').value);
     const ab = datos.abiertas[larga] || (datos.abiertas[larga] = {tramos: [], abierta: Date.now()});
