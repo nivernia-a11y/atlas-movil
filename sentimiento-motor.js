@@ -53,7 +53,7 @@
   const HORIZONTES = [6, 24, 72];
   const MUESTRAS_AZAR = 500;
   const LADO = 5;                       // pivotes 5/5: el giro de la vela j se conoce en la vela j + 5
-  const CFG0 = { stop_atr: 1.5, horizonte: 48, diferencial_pct: 0, capital: 1000, riesgo_pct: 0.5, apalancamiento_max: 1 };
+  const CFG0 = { stop_atr: 1.5, horizonte: 48, diferencial_pct: 0.3, capital: 1000, riesgo_pct: 0.5, apalancamiento_max: 1 };
   const LIMITES = { stop_atr: [0.25, 10], horizonte: [5, 500], diferencial_pct: [0, 2], capital: [1e-6, 1e9], riesgo_pct: [0.01, 5],
     apalancamiento_max: [0.01, 20] };
   const PESOS_REGIMEN = { tendencia: [0.3, 0.7], rango: [0.7, 0.3], volatil: [0.5, 0.5] };

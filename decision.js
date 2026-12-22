@@ -1,4 +1,4 @@
-/* Atlas 1.35.0 · DECISIÓN: tres reglas claras, el MISMO fichero en el PC y en el móvil (cópialo entero si lo cambias).
+/* Atlas 1.38.0 · DECISIÓN: tres reglas claras, el MISMO fichero en el PC y en el móvil (cópialo entero si lo cambias).
    1) semaforo(): cierre diario de BTC sobre su media de 200 días → verde; por debajo → rojo.
    2) decidir(): «NO OPERAR» si la lectura es neutral, si el plan no acertó antes más que el azar o si salta el freno.
    3) freno(): pérdida del día (2 %) y de la semana (5 %) en hora de España, como apps/risk/freno.py.
@@ -50,7 +50,27 @@
     if (pd <= -td + 1e-9) motivos.push(`Has perdido el ${f(-pd, 1)} % hoy (tope ${f(td, 0)} %). Hoy no operes más.`);
     return { dia, semana: sem, dia_pct: pd, semana_pct: ps, tope_dia_pct: td, tope_semana_pct: ts, parar: motivos.length > 0, motivos };
   }
-  const API = { semaforo, decidir, freno };
+  /* 1.38.0 · Número escrito a mano: «10.000», «10000», «10.000,00» y «10 000» son diez mil; «0,85» y «0.85», 0,85.
+     Con `ref` (el precio de ahora) «1.234» se lee como 1,234 o 1.234, lo que quede más cerca. */
+  function numero(texto, ref) {
+    const t = String(texto === null || texto === undefined ? "" : texto).trim().replace(/[\s$€%]/g, "");
+    if (!t) return NaN;
+    if (t.includes(",") && t.lastIndexOf(".") > t.indexOf(",")) return Number(t.replace(/,/g, ""));  // 10,000.50 (inglés)
+    if (t.includes(",")) return Number(t.replace(/\./g, "").replace(",", "."));
+    if (!/^[+-]?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) return Number(t);
+    const miles = Number(t.replace(/\./g, "")), decimal = Number(t);
+    if (!(ref > 0) || !isFinite(decimal)) return miles;
+    return Math.abs(Math.log(Math.abs(miles) / ref)) <= Math.abs(Math.log(Math.abs(decimal) / ref)) ? miles : decimal;
+  }
+
+  /* 1.38.0 · Coste del plan: los ajustes guardados antes llevaban 0 de fábrica. Una sola vez pasan al coste de Atlas
+     (0,30 % por lado) hasta que lo midas; después se respeta lo que pongas, también 0. */
+  function costeAlDia(guardado, base) {
+    if (!guardado || guardado.coste_revisado) return guardado;
+    return Object.assign({}, guardado, { coste_revisado: 1 }, Number(guardado.diferencial_pct) > 0 ? {} : { diferencial_pct: base });
+  }
+
+  const API = { semaforo, decidir, freno, numero, costeAlDia };
   global.AtlasDecision = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);
