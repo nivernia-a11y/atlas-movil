@@ -37,6 +37,7 @@
   const dia = ms => ms ? new Date(ms).toLocaleDateString('es-ES', {timeZone: 'Europe/Madrid'}) : '—';
   const colorR = v => v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'inherit';
   let o = null, token = 0, res = null, mtf = {}, ctx = null, tfSel = '1h', liq = null, seg = null, pos = null, larga = 'BTC';
+  let verPlan = false;  // plan descartado desplegado
   let cerrarArmado = false, abiertoAj = false, velasTf = {};
   const CACHE = new Map();
 
@@ -47,6 +48,15 @@
     if (!base) { const op = leer(AJ_OP, {}); base = {}; ['capital', 'riesgo_pct', 'diferencial_pct', 'stop_atr', 'horizonte'].forEach(k => { if (op[k] != null) base[k] = op[k]; }); }
     try { return M.validar(base); } catch (e) { return M.validar({}); }
   }
+
+  // Capital común del plan y del freno de la portada. «puesto» = lo ha escrito Jose (no el valor de fábrica)
+  function capital() { const a = leer(AJ, null), b = leer(AJ_OP, null); return {valor: cfg().capital, puesto: !!(a && a.capital != null || b && b.capital != null)}; }
+  function fijarCapital(x) {
+    if (!(x > 0)) throw new Error('Pon tu capital en dólares.');
+    escribir(AJ, AtlasSentiMotor.validar(Object.assign({}, cfg(), {capital: x}))); if (o) pintarAjustes();
+  }
+  // «NO OPERAR» (decision.js): neutral, sin ventaja frente al azar o freno saltado. El plan y el registro no cambian
+  const decidir = (zona, prob) => AtlasDecision.decidir({zona, prob, parar: global.AtlasPortada ? AtlasPortada.parar() : []});
 
   function css() {
     const s = document.createElement('style');
@@ -69,7 +79,7 @@
 .seMini{display:inline-block;width:60px;height:7px;background:#1a212b;border-radius:4px;position:relative;vertical-align:middle}
 .seMini i{position:absolute;top:0;bottom:0;border-radius:4px} .seMini b{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#556}
 .seVer{font-size:32px;font-weight:800;letter-spacing:.04em;margin:2px 0} .seVer small{font-size:13px;font-weight:600;letter-spacing:0;color:var(--dim)}
-.seProb{font-size:24px;font-weight:800}
+.seNo{color:var(--orange)} #seHoja summary{cursor:pointer;color:var(--dim);font-size:13px;margin:8px 0} .seProb{font-size:24px;font-weight:800}
 .seAv{margin:6px 0;padding:7px 10px;border-radius:10px;font-size:13px;border:1px solid rgba(255,181,71,.55);background:rgba(255,181,71,.10);color:#ffd59a}
 .seAv.rojo{border-color:rgba(255,77,106,.7);background:rgba(255,77,106,.12);color:#ffb3bd;font-weight:700}
 .seFila{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0} .seFila .chip.sel{color:var(--cyan);border-color:var(--cyan)}
@@ -257,15 +267,15 @@
     const d = pl.sentido === 'LARGO' ? 1 : -1, avisos = [];
     if (d < 0) avisos.push(`Corto: se arriesga la mitad (${f(tm.riesgo_pct, 2)} % de la cuenta).`);
     if (u.tendencia !== null && Math.abs(u.tendencia) >= 0.15 && M.sgn(u.tendencia) === -d) avisos.push('Va contra el bloque de tendencia.');
-    if (u.zona === 0) avisos.push('Zona neutral: la dirección sale del signo de la puntuación, sin acuerdo claro.');
+    const sem = global.AtlasPortada && AtlasPortada.semaforo(); if (d > 0 && sem && sem.estado === 'rojo') avisos.push('Largo con el semáforo diario en rojo.');
+    const dec = decidir(u.zona, pr);
     (u.divergencias || []).filter(x => x.sentido === -d).forEach(x => avisos.push(`${x.nombre} en contra (${x.texto}, hace ${x.hace} velas).`));
     const liqMedio = ob.entre_entrada_y_stop.filter(x => /^Liquidez/.test(x.nombre));
     if (liqMedio.length) avisos.push(`Liquidez estimada entre la entrada y el stop (${liqMedio.map(x => px(x.precio)).join(', ')}): el precio puede girarse ahí.`);
     if (tm.limitado_por_capital) avisos.push('El tamaño queda limitado por el capital y el apalancamiento máximo.');
     if (c.diferencial_pct > 0 && tm.rr_neto2 < 1.5) avisos.push(`Con el diferencial el objetivo 2 da ${f(tm.rr_neto2, 2)} R: se come buena parte.`);
     const fila = x => `<tr><td class="izq">${esc(x.nombre)}</td><td>${px(x.precio)}</td><td>${fs(d * x.distancia_pct, 2)} %</td><td>${x.rr === undefined ? '' : f(x.rr, 2) + ' R' + (c.diferencial_pct ? ` · ${f(x.rr_neto, 2)}` : '')}</td></tr>`;
-    return `<h3>Plan de escenario · ${esc(tfSel)}</h3>
-      <div class="seVer" style="color:${d > 0 ? 'var(--up)' : 'var(--down)'}">${pl.sentido} <small>entrada ${px(pl.entrada)} (cierre)</small></div>
+    const detalle = `<div class="seVer" style="color:${d > 0 ? 'var(--up)' : 'var(--down)'}">${pl.sentido} <small>entrada ${px(pl.entrada)} (cierre)</small></div>
       ${pr ? `<div><span class="seProb">${pr.zona.n ? f(pr.zona.acierto_pct, 0) + ' %' : '—'}</span> <span class="seDim">acierto de este plan antes en la misma zona, ${pr.zona.n} casos${pr.zona.n ? ` (IC 95 % ${f(pr.zona.ic95[0], 0)}–${f(pr.zona.ic95[1], 0)} %)` : ''} · azar ${pr.azar.n ? f(pr.azar.acierto_pct, 0) + ' %' : '—'} en ${pr.azar.n}</span> ${etiqueta(pr)}</div>
         <div class="seDim">R medio ${fs(pr.zona.r_medio)} (azar ${fs(pr.azar.r_medio)})${c.diferencial_pct > 0 ? ` · con diferencial ${f(pr.zona.acierto_neto_pct, 0)} % y ${fs(pr.zona.r_medio_neto)} R` : ''}. Acierto = objetivo 2 o cierre en positivo a las ${pr.horizonte} velas (si stop y objetivo caen en la misma vela, cuenta el stop), sin solapes.</div>` : ''}
       <div class="seKv"><div class="ancho"><span>Invalidación (último giro y ${f(c.stop_atr, 1)} ATR)</span><b>${px(pl.invalidacion[0])} – ${px(pl.invalidacion[1])}</b></div>
@@ -273,16 +283,19 @@
         <div><span>Distancia al stop · ATR</span><b>${f(tm.distancia_stop_pct, 2)} % · ${px(pl.atr)}</b></div>
         <div><span>Objetivo 1 (1 R)</span><b style="color:var(--up)">${px(pl.objetivo1)}</b></div>
         <div><span>Objetivo 2 (2 R)</span><b style="color:var(--up)">${px(pl.objetivo2)}</b></div></div>
-      ${avisos.map(x => `<div class="seAv">⚠ ${esc(x)}</div>`).join('')}<!--NIV-->
-      <h3>Niveles cercanos y tamaño · plan ${pl.sentido.toLowerCase()} en ${esc(tfSel)}</h3>
+      ${avisos.map(x => `<div class="seAv">⚠ ${esc(x)}</div>`).join('')}`;
+    const plan = dec.operar ? detalle : `<div class="seVer seNo">NO OPERAR</div><div>${esc(dec.motivo)}</div>
+      <details id="sePlanD"${verPlan ? ' open' : ''}><summary>Ver el plan descartado (${pl.sentido.toLowerCase()})</summary>${detalle}</details>`;
+    return `<h3>Plan de escenario · ${esc(tfSel)}</h3>${plan}<!--NIV-->
+      <h3>Niveles cercanos${dec.operar ? ' y tamaño · plan' : ' ·'} ${pl.sentido.toLowerCase()} en ${esc(tfSel)}</h3>
       <table><tr><th>Nivel cercano</th><th>Precio</th><th>Dist.</th><th>Benef./riesgo${c.diferencial_pct ? ' · con dif.' : ''}</th></tr>
         ${ob.a_favor.slice(0, 6).map(fila).join('') || '<tr><td colspan="4" class="izq seDim">sin niveles por delante</td></tr>'}
         ${ob.entre_entrada_y_stop.length ? '<tr><th colspan="4" style="text-align:left">Entre la entrada y el stop</th></tr>' + ob.entre_entrada_y_stop.slice(0, 4).map(fila).join('') : ''}</table>
-      <table style="margin-top:6px"><tr><th>Tamaño (${f(tm.riesgo_pct, 2)} % de ${f(c.capital, 0)} $)</th><th>Sin dif.</th><th>Con dif. (${f(c.diferencial_pct, 2)} %)</th></tr>
+      ${!dec.operar ? '' : `<table style="margin-top:6px"><tr><th>Tamaño (${f(tm.riesgo_pct, 2)} % de ${f(c.capital, 0)} $)</th><th>Sin dif.</th><th>Con dif. (${f(c.diferencial_pct, 2)} %)</th></tr>
         <tr><td>Cantidad · nocional</td><td colspan="2">${f(tm.cantidad, tm.cantidad >= 100 ? 2 : 6)} · ${f(tm.nocional, 2)} $</td></tr>
         <tr><td>Benef./riesgo 1 · 2</td><td>${f(tm.rr1)} · ${f(tm.rr2)}</td><td>${f(tm.rr_neto1)} · ${f(tm.rr_neto2)}</td></tr>
         <tr><td>Pierdes en el stop</td><td style="color:var(--down)">−${f(tm.perdida_si_stop_sin_dif)} $</td><td style="color:var(--down)">−${f(tm.perdida_si_stop)} $</td></tr>
-        <tr><td>Ganas obj. 1 / 2</td><td style="color:var(--up)">${f(tm.ganancia1_sin_dif)} / ${f(tm.ganancia2_sin_dif)} $</td><td style="color:var(--up)">${f(tm.ganancia1)} / ${f(tm.ganancia2)} $</td></tr></table>`;
+        <tr><td>Ganas obj. 1 / 2</td><td style="color:var(--up)">${f(tm.ganancia1_sin_dif)} / ${f(tm.ganancia2_sin_dif)} $</td><td style="color:var(--up)">${f(tm.ganancia1)} / ${f(tm.ganancia2)} $</td></tr></table>`}`;
   }
   function htmlSeg() {
     const M = AtlasSentiMotor, s = seg;
@@ -328,8 +341,8 @@
         const dv = x && x.div && x.div.length ? ` <span style="color:${x.div[0].sentido > 0 ? '#22e6d8' : '#ff4d6a'}">◆</span>` : '';
         return `<tr class="tf${t === tfSel ? ' sel' : ''}" data-tf="${t}"><td>${t}${dv}</td><td>${mini(x ? x.punt : null)}</td><td>${x && x.punt !== null ? fs(x.punt, 0) : x ? '—' : '…'}</td>
           <td style="color:${z === null ? '#7d8fa3' : COL[z]}">${z === null ? (x ? 'sin datos' : '…') : M.ZONAS[z]}
-          ${pr ? `<div class="seDim">${x.sentido === 'LARGO' ? '▲' : '▼'} ${pr.zona.n ? f(pr.zona.acierto_pct, 0) + ' %' : '—'} en ${pr.zona.n} · ${etiqueta(pr)}</div>` : ''}</td></tr>`; }).join('')}</table>
-      <div class="seDim">Debajo de cada zona: acierto del plan de esa temporalidad en la misma zona y si es mejor que el azar. Toca una para verla aquí y en el gráfico. ◆ = divergencia.</div>
+          ${pr ? `<div class="seDim">${x.sentido === 'LARGO' ? '▲' : '▼'} ${pr.zona.n ? f(pr.zona.acierto_pct, 0) + ' %' : '—'} en ${pr.zona.n} · ${decidir(z, pr).operar ? etiqueta(pr) : '<b class="seNo">NO OPERAR</b>'}</div>` : ''}</td></tr>`; }).join('')}</table>
+      <div class="seDim">Debajo de cada zona: acierto del plan de esa temporalidad en la misma zona y si se puede operar. Toca una para verla aquí y en el gráfico. ◆ = divergencia.</div>
       ${plan[1] || ''}
       <h3>Línea en el tiempo · últimas 160 velas</h3><canvas id="seLinea"></canvas>
       <h3>Flujo · no mueve la aguja</h3>
@@ -348,6 +361,7 @@
       ${htmlSeg()}
       <p class="seDim">Los avisos de Telegram (BTC y ADA) los manda el PC.</p>`;
     barras(cu.querySelector('#seBars'), u); medidor(cu.querySelector('#seGauge'), u); linea(cu.querySelector('#seLinea'));
+    const pd = cu.querySelector('#sePlanD'); if (pd) pd.ontoggle = () => { verPlan = pd.open; };
     cu.querySelectorAll('tr.tf').forEach(tr => tr.onclick = () => { const t = tr.dataset.tf; if (t === tfSel) return;
       tfSel = t; if (o.irTf) o.irTf(t); calcular(); });
   }
@@ -445,5 +459,5 @@
     pintarAjustes(); pintarPosSel();
     calcular(); cargarPosicion();
   }
-  global.AtlasSentimiento = {abrir};
+  global.AtlasSentimiento = {abrir, capital, fijarCapital};
 })(typeof window !== 'undefined' ? window : globalThis);
