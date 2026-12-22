@@ -1236,7 +1236,7 @@ marcas = (() => {
 (() => {
   const M = AtlasCarteraMotor, SIMS = ['BTC-USDT:spot','ADA-USDT:spot','LINK-USDT:spot','XRP-USDT:spot','SOL-USDT:spot'];
   const PRINCIPAL = 'c3';  // cambia a 'c3v' solo si el ensayo 109 pasa sus 5 puertas
-  const ESTUDIO = 'Estudio del tamaño por volatilidad (ensayo 109) pendiente: la cifra principal es C3.';
+  const ESTUDIO = 'Ensayo 109 (22-12-2026): C3V RECHAZADA, 3 de 5 puertas. Baja la caída, pero no mejora el Sharpe de C3 de forma fiable: es casi C3 con la mitad de tamaño. Se muestra solo para comparar.';
   const DIA = 86400000, pct = x => (x > 0 ? '+' : '') + fmt(100*x, 1) + ' %';
   const fecha = d => new Date(d*DIA).toLocaleDateString('es-ES', {timeZone:'UTC', day:'2-digit', month:'2-digit', year:'numeric'});
   let datos = null, timer = null;
