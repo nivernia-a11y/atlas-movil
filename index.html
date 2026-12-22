@@ -86,9 +86,13 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
   color:var(--ink);font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer;text-align:left}
 #portada i{flex:none;width:11px;height:11px;border-radius:50%;background:#55606e}#portada b{flex:none;letter-spacing:.04em}
 #portada span{color:var(--dim);overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-#semBtn{flex:1 1 0}#frBtn{flex:0 1 auto}
+#semBtn,#frBtn,#c3Btn{flex:1 1 0;min-width:0}#portada button b{min-width:0}
 #portada .verde{border-color:var(--up)}#portada .verde i{background:var(--up);box-shadow:0 0 8px var(--up)}#portada .verde b{color:var(--up)}
 #portada .rojo{border-color:var(--down)}#portada .rojo i{background:var(--down);box-shadow:0 0 8px var(--down)}#portada .rojo b{color:var(--down)}
+#portada .dentro{border-color:var(--cyan)}#portada .dentro i{background:var(--cyan);box-shadow:0 0 8px var(--cyan);border-radius:3px}#portada .dentro b{color:var(--cyan)}
+#portada .fuera i{background:var(--orange);border-radius:3px}#portada .fuera b{color:var(--orange)}
+.c3T{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.c3T th,.c3T td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:right}.c3T th:first-child,.c3T td:first-child{text-align:left}.c3T th{color:var(--dim);font-weight:500}.c3T .prin{color:var(--cyan);font-weight:600}.c3T tr.tot td{font-weight:600}
+#c3Det h3{margin:14px 0 4px;font-size:12px;color:var(--dim);letter-spacing:.04em;text-transform:uppercase}#c3Det .nota{color:var(--dim);font-size:12px}#c3Det .est{padding:6px 8px;border:1px solid var(--line);border-radius:8px}
 #portada .cerca{border-color:var(--orange)}#portada .cerca i{background:var(--orange)}#portada .cerca b{color:var(--orange)}
 #semDet p{margin:0 0 10px;font-size:15px}#semDet .g{font-size:24px;font-weight:800}
 #frParar:not(:empty){margin:0 0 12px;padding:10px 12px;border:1px solid var(--down);background:rgba(255,77,106,.14);border-radius:10px;font-weight:700;color:#ffb3bd}
@@ -161,6 +165,7 @@ body.foco #zona{margin-top:0}
   <div id="portada">
     <button id="semBtn" class="sin_datos" aria-expanded="false"><i></i><b>BTC DIARIO</b><span>cargando…</span></button>
     <button id="frBtn"><i></i><b>FRENO</b><span></span></button>
+    <button id="c3Btn" class="sin_datos"><i></i><b>C3</b><span>cargando…</span></button>
   </div>
   <nav class="fila" id="monedas" aria-label="Moneda"></nav>
   <nav class="fila tf" id="tfs" aria-label="Temporalidad"></nav>
@@ -198,6 +203,11 @@ body.foco #zona{margin-top:0}
   <h2 id="semHojaT">Semáforo diario</h2>
   <div id="semDet"></div>
   <button class="chip" id="semOk">Cerrar</button>
+</div></div>
+<div id="c3Hoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="c3HojaT"><div>
+  <h2 id="c3HojaT">C3 como base · parte del capital</h2>
+  <div id="c3Det"></div>
+  <button class="chip" id="c3Ok">Cerrar</button>
 </div></div>
 <div id="frHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="frHojaT"><div>
   <h2 id="frHojaT">Freno de pérdidas</h2>
@@ -297,6 +307,7 @@ body.foco #zona{margin-top:0}
 <script src="operar.js?v=4"></script>
 <script src="sentimiento-motor.js?v=2"></script>
 <script src="decision.js?v=1"></script>
+<script src="cartera-motor.js?v=1"></script>
 <script src="sentimiento.js?v=4"></script>
 <script>
 {
@@ -1215,6 +1226,70 @@ marcas = (() => {
   pintarFreno(); mirar();
   setInterval(pintarFreno, 60000);  // a medianoche y el lunes se pone a cero solo
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { pintarFreno(); mirar(); } });
+})();
+
+// ============================================================================
+// C3 COMO BASE (Atlas 1.36.0): qué parte del capital tendría hoy C3 en cada moneda, y C3V con el tamaño ajustado
+// a la volatilidad. Las cuentas están en cartera-motor.js (el mismo fichero que el PC). Velas diarias cerradas.
+// Cifra principal: C3 hasta que el ensayo 109 diga que C3V mejora (research/c3v/protocolo.md del PC).
+// ============================================================================
+(() => {
+  const M = AtlasCarteraMotor, SIMS = ['BTC-USDT:spot','ADA-USDT:spot','LINK-USDT:spot','XRP-USDT:spot','SOL-USDT:spot'];
+  const PRINCIPAL = 'c3';  // cambia a 'c3v' solo si el ensayo 109 pasa sus 5 puertas
+  const ESTUDIO = 'Estudio del tamaño por volatilidad (ensayo 109) pendiente: la cifra principal es C3.';
+  const DIA = 86400000, pct = x => (x > 0 ? '+' : '') + fmt(100*x, 1) + ' %';
+  const fecha = d => new Date(d*DIA).toLocaleDateString('es-ES', {timeZone:'UTC', day:'2-digit', month:'2-digit', year:'numeric'});
+  let datos = null, timer = null;
+
+  // Binance da 1.000 velas por petición: se piden hacia atrás hasta ~3.000 días (desde 2018)
+  const diarias = async par => {
+    let out = [], fin = null;
+    for (let i = 0; i < 3; i++) {
+      const k = await pedir(`/api/v3/klines?symbol=${par}&interval=1d&limit=1000` + (fin ? `&endTime=${fin}` : ''), REST0);
+      if (!k.length) break; out = k.concat(out); fin = k[0][0] - 1; if (k.length < 1000) break;
+    }
+    return out;
+  };
+  const fila = (n, m, prin) => `<tr${prin ? ' class="prin"' : ''}><td>${n}</td><td>${pct(m.neto)}</td><td>${fmt(m.sharpe, 2)}</td><td>${pct(m.caida_maxima)}</td></tr>`;
+  const tabla = (t, tit, nota) => `<h3>${tit}</h3><table class="c3T"><tr><th></th><th>Neto</th><th>Sharpe</th><th>Caída</th></tr>` +
+    fila('Comprar y mantener', t.bh) + fila('C3 actual', t.c3, PRINCIPAL === 'c3') + fila('C3V (volatilidad)', t.c3v, PRINCIPAL === 'c3v') +
+    `</table><p class="nota">${nota}</p>`;
+  const pintar = () => {
+    const b = $('c3Btn'), t = b.querySelector('b'), sp = b.querySelector('span');
+    if (!datos) { b.className = 'sin_datos'; t.textContent = 'C3'; sp.textContent = 'sin datos';
+      $('c3Det').innerHTML = '<p>Binance no responde. Se reintenta solo.</p>'; return; }
+    const h = datos.hoy, total = PRINCIPAL === 'c3v' ? h.total_c3v_pct : h.total_c3_pct, btc = h.monedas[0];
+    b.className = total > 0 ? 'dentro' : 'fuera'; t.textContent = `C3 ${fmt(total, 0)} %`;
+    sp.textContent = total > 0 ? `BTC ${fmt(PRINCIPAL === 'c3v' ? btc.c3v_pct : btc.c3_pct, 0)} %` : 'liquidez';
+    const cap = AtlasSentimiento.capital(), din = p => cap.puesto ? `<br><span class="nota">${fmt(cap.valor*p/100, 0)} $</span>` : '';
+    const filas = h.monedas.map(m => `<tr><td>${m.simbolo.split('-')[0]}</td><td${PRINCIPAL === 'c3' ? ' class="prin"' : ''}>${fmt(m.c3_pct, 1)} %${din(m.c3_pct)}</td>` +
+      `<td${PRINCIPAL === 'c3v' ? ' class="prin"' : ''}>${fmt(m.c3v_pct, 1)} %${din(m.c3v_pct)}</td><td>${m.vol_pct === null ? '—' : fmt(m.vol_pct, 0) + ' %'}</td></tr>`).join('');
+    $('c3Det').innerHTML = `<p>Cierre del <b>${fecha(h.dia)}</b> (UTC). Cada moneda pesa como mucho un 20 %; el resto, <b>${fmt(100 - total, 0)} %</b>, en liquidez.</p>
+      <table class="c3T"><tr><th>Moneda</th><th>C3</th><th>C3V</th><th>Volat. 30 d</th></tr>${filas}
+      <tr class="tot"><td>Total</td><td>${fmt(h.total_c3_pct, 1)} %</td><td>${fmt(h.total_c3v_pct, 1)} %</td><td></td></tr></table>
+      <p class="nota">${cap.puesto ? '' : 'Pon tu capital en FRENO para verlo en dinero. '}C3V = C3 × mín(1; 40 % / volatilidad de 30 días), con cambios de 10 puntos o más.</p>
+      <p class="est">${ESTUDIO}</p>` +
+      tabla(datos.seguimiento, `Desde el ${fecha(M.INICIO_SEGUIMIENTO)}`, `${datos.seguimiento.c3.dias} días: con menos de un año no se puede concluir nada.`) +
+      tabla(datos.historia, 'Historia desde 2019', 'Periodo ya visto en estudios anteriores: orienta, no prueba.') +
+      '<p class="nota">Costes de 0,30 % por compra o venta incluidos. C3 sigue en prueba y no está validada. No es una recomendación ni una promesa de rentabilidad.</p>';
+  };
+  const mirar = async () => {
+    clearTimeout(timer); let espera = 1800000;
+    try {
+      const ahora = Date.now(), velas = {};
+      for (const s of SIMS) velas[s] = M.deKlines(await diarias(s.split(':')[0].replace('-', '')), ahora);  // de una en una: el móvil y Binance lo agradecen
+      const tb = M.pesos(velas, SIMS), hoy = M.hoy(tb, SIMS);
+      if (hoy.dia === null || ahora - hoy.dia*DIA > 3*DIA) throw new Error('velas antiguas');
+      const r = (a, z) => { const x = M.rendimientos(velas, tb, SIMS, a, z); return {c3:M.resumen(x.c3, x.expo_c3), c3v:M.resumen(x.c3v, x.expo_c3v), bh:M.resumen(x.bh)}; };
+      datos = {hoy, seguimiento:r(M.INICIO_SEGUIMIENTO, null), historia:r(Date.UTC(2019, 0, 1)/DIA, null)};
+    } catch { espera = 60000; }
+    pintar(); timer = setTimeout(mirar, espera);
+  };
+  $('c3Btn').addEventListener('click', () => { pintar(); $('c3Hoja').classList.add('on'); });
+  $('c3Ok').addEventListener('click', () => $('c3Hoja').classList.remove('on'));
+  $('c3Hoja').addEventListener('click', e => { if (e.target.id === 'c3Hoja') $('c3Hoja').classList.remove('on'); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !datos) mirar(); });
+  mirar();
 })();
 
 // ============================================================================
