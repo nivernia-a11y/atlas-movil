@@ -4,6 +4,10 @@ Página para **mirar** los gráficos de Atlas desde el móvil, sin el PC encendi
 Solo lectura: las velas las pide el navegador a la API pública de Binance spot
 (`data-api.binance.vision`, con respaldo en `api.binance.com`). No hay cuentas, claves ni datos personales.
 
+Ballenas (`ballenas.js`, dentro del Sentimiento): % en largo de las cuentas grandes (20 % con más margen, por posiciones) frente a
+la multitud en el perpetuo de Binance, con percentil de la diferencia. Mismo cálculo que `apps/features/flujos.py` de atlas-quant.
+Es contexto: no mueve la aguja.
+
 Botón **📊 Sentimiento** (`sentimiento.js` + `sentimiento-motor.js`): el panel «Sentimiento técnico» 2.0 de Atlas con
 el MISMO motor que el PC (`sentimiento-motor.js` es copia exacta de `apps/api/static/sentimiento-motor.js` de atlas-quant,
 motor «senti-2»). 11 indicadores en dos bloques (osciladores y tendencia) con votos ponderados por correlación y peso de

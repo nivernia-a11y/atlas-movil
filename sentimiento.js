@@ -36,7 +36,7 @@
   const hora = ms => new Date(ms).toLocaleString('es-ES', {timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
   const dia = ms => ms ? new Date(ms).toLocaleDateString('es-ES', {timeZone: 'Europe/Madrid'}) : '—';
   const colorR = v => v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'inherit';
-  let o = null, token = 0, res = null, mtf = {}, ctx = null, tfSel = '1h', liq = null, seg = null, pos = null, larga = 'BTC';
+  let o = null, token = 0, res = null, mtf = {}, ctx = null, tfSel = '1h', liq = null, seg = null, bal = null, pos = null, larga = 'BTC';
   let verPlan = false;  // plan descartado desplegado
   let cerrarArmado = false, abiertoAj = false, velasTf = {};
   const CACHE = new Map();
@@ -181,7 +181,8 @@
 
   async function calcular() {
     const M = AtlasSentiMotor, m = o.moneda(), tf = tfSel, t = ++token, c = cfg();
-    res = null; mtf = {}; ctx = null; liq = null; seg = null; velasTf = {}; pintar();
+    res = null; mtf = {}; ctx = null; liq = null; seg = null; bal = null; velasTf = {}; pintar();
+    if (global.AtlasBallenas) AtlasBallenas.cargar(o.pedir, m.s).then(d => { if (t === token) { bal = d; pintar(); } });  // por su cuenta: no espera al resto
     try {
       const base = await cargar(m, tf, 3000), v = base.v;
       if (t !== token) return;
@@ -330,6 +331,7 @@
     const plan = htmlPlan(u).split('<!--NIV-->');  // orden pedido por Jose: plan → temporalidades → niveles cercanos
     cu.innerHTML = `<div class="seZona">${fl}<span style="color:${COL[u.zona]}">${esc(u.nombre)}</span> <small>${fs(u.puntuacion, 0)}</small></div>
       ${u.cambio && u.cambio.flecha ? `<div class="seDim">Cambia desde ${esc(M.ZONAS[u.cambio.de])} en la vela anterior.</div>` : ''}
+      ${global.AtlasBallenas ? `<button class="chip" id="seBalIr" style="display:block;width:100%;text-align:left;margin:6px 0">${AtlasBallenas.linea(bal)}</button>` : ''}
       <canvas id="seBars"></canvas><canvas id="seGauge"></canvas>
       <div class="seKv"><div><span>Acuerdo real</span><b>${acuerdo}</b></div><div><span>Opiniones independientes</span><b>${f(res.independientes, 1)} de 11</b></div>
         <div><span>Osciladores</span><b>${fs(u.osciladores)}</b></div><div><span>Tendencia</span><b>${fs(u.tendencia)}</b></div>
@@ -344,6 +346,7 @@
           ${pr ? `<div class="seDim">${x.sentido === 'LARGO' ? '▲' : '▼'} ${pr.zona.n ? f(pr.zona.acierto_pct, 0) + ' %' : '—'} en ${pr.zona.n} · ${decidir(z, pr).operar ? etiqueta(pr) : '<b class="seNo">NO OPERAR</b>'}</div>` : ''}</td></tr>`; }).join('')}</table>
       <div class="seDim">Debajo de cada zona: acierto del plan de esa temporalidad en la misma zona y si se puede operar. Toca una para verla aquí y en el gráfico. ◆ = divergencia.</div>
       ${plan[1] || ''}
+      ${global.AtlasBallenas ? AtlasBallenas.html(bal, esc(m.t)) : ''}
       <h3>Línea en el tiempo · últimas 160 velas</h3><canvas id="seLinea"></canvas>
       <h3>Flujo · no mueve la aguja</h3>
       ${ctx ? `<div class="seKv"><div><span>Delta 20 velas</span><b>${ctx.delta === null ? '—' : fs(ctx.delta, 1) + ' %'}${ctx.cvd === null ? '' : ctx.cvd > 0 ? ' · CVD ↑' : ' · CVD ↓'}</b></div>
@@ -361,6 +364,8 @@
       ${htmlSeg()}
       <p class="seDim">Los avisos de Telegram (BTC y ADA) los manda el PC.</p>`;
     barras(cu.querySelector('#seBars'), u); medidor(cu.querySelector('#seGauge'), u); linea(cu.querySelector('#seLinea'));
+    if (global.AtlasBallenas) { AtlasBallenas.dibujar(cu.querySelector('#seBalG'), bal);
+      cu.querySelector('#seBalIr').onclick = () => cu.querySelector('#seBal').scrollIntoView({behavior: 'smooth'}); }
     const pd = cu.querySelector('#sePlanD'); if (pd) pd.ontoggle = () => { verPlan = pd.open; };
     cu.querySelectorAll('tr.tf').forEach(tr => tr.onclick = () => { const t = tr.dataset.tf; if (t === tfSel) return;
       tfSel = t; if (o.irTf) o.irTf(t); calcular(); });
