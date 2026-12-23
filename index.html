@@ -145,7 +145,7 @@ body.foco #zona{margin-top:0}
 .alC input{width:20px;height:20px;accent-color:var(--cyan)}
 #alTipo .chip[aria-pressed=true],#alTf .chip[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
 </style>
-<link rel="stylesheet" href="bento.css?v=1">
+<link rel="stylesheet" href="bento.css?v=2">
 </head>
 <body>
 <div id="app">
@@ -312,7 +312,8 @@ body.foco #zona{margin-top:0}
 <script src="cartera-motor.js?v=1"></script>
 <script src="ballenas.js?v=1"></script>
 <script src="sentimiento.js?v=7"></script>
-<script src="bento.js?v=1"></script>
+<script src="noticias.js?v=1"></script>
+<script src="bento.js?v=2"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -1619,6 +1620,9 @@ const velasDelta = (() => {
   ocultarVelas(!!st.vd);
   return {cambiar, sincronizar: () => { ocultarVelas(!!st.vd); if (req) req(); }};
 })();
+
+// Noticias que mueven el precio: cuenta atrás en la portada, lista de 7 días y marcas en el gráfico (noticias.js)
+AtlasNoticias.iniciar({chart, velas, datos: () => D, paso: () => tfInfo()[2]/1000, pedir: ruta => pedir(ruta, REST0)});
 
 pintarBotones();
 cargar();

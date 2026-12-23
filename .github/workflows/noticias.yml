@@ -1,0 +1,39 @@
+# Calendario de noticias de la app del móvil. Cada media hora lee los calendarios públicos (Fed, BLS, BEA y Forex Factory) y
+# las webs de las empresas, y deja noticias.json en la rama «datos», en un solo commit que se sustituye cada vez. No toca
+# main ni la web. GitHub para los trabajos con horario a los 60 días sin cambios en el repositorio: se vuelve a poner en
+# marcha en Actions, Noticias, «Enable workflow». La app avisa si la lista tiene más de 3 h.
+name: Noticias
+on:
+  schedule:
+    - cron: "11,41 * * * *" # 11 min después de las horas a las que salen los datos: 14:30, 20:00 y 22:30 de España
+  workflow_dispatch:
+permissions:
+  contents: write # solo se usa para la rama «datos»
+concurrency:
+  group: noticias
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Copias de la última vez (para no pedir de más a las fuentes y por si alguna falla)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: noticias/data
+          key: noticias-${{ github.run_id }}
+          restore-keys: noticias-
+      - name: Leer las fuentes
+        run: mkdir salida && python3 noticias/generar.py salida/noticias.json
+      - name: Publicar en la rama «datos»
+        working-directory: salida
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b datos
+          git add noticias.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Noticias $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" datos
