@@ -116,14 +116,14 @@
   /* ---- datos ---- */
   const aVela = k => ({time: k[0] / 1000, open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5],
     delta: k[9] !== undefined ? 2 * +k[9] - +k[5] : null, closeTime: +k[6]});
-  async function cargar(m, tf, n) {  // {v: velas cerradas, filas: las de Binance tal cual}
+  async function cargar(m, tf, n, pedir) {  // {v: velas cerradas, filas: las de Binance tal cual}
     const key = m.s + '|' + tf, c = CACHE.get(key);
     if (c && Date.now() < c.hasta && c.n >= n) return c;
     let filas = [], end = null;
     const ruta = m.fut ? '/fapi/v1/klines' : '/api/v3/klines';
     while (filas.length < n) {  // de 1.000 en 1.000 hacia atrás
       const lim = Math.min(1000, n - filas.length + 1);
-      const k = await o.pedir(`${ruta}?symbol=${m.s}&interval=${tf}&limit=${lim}` + (end ? `&endTime=${end}` : ''), m);
+      const k = await (pedir || o.pedir)(`${ruta}?symbol=${m.s}&interval=${tf}&limit=${lim}` + (end ? `&endTime=${end}` : ''), m);
       if (!k.length) break;
       filas = k.concat(filas); end = k[0][0] - 1; if (k.length < lim) break;
     }
@@ -462,5 +462,9 @@
     pintarAjustes(); pintarPosSel();
     calcular(); cargarPosicion();
   }
-  global.AtlasSentimiento = {abrir, capital, fijarCapital};
+  // Lectura de 1h para la Portada: mismas velas y mismo motor que el panel, sin abrirlo. Nunca lanza.
+  async function lectura(pedir, m) {
+    try { const r = AtlasSentiMotor.calcular((await cargar(m, '1h', 3000, pedir)).v, cfg()); return r.estado === 'ok' ? r.ultimo : null; } catch (e) { return null; }
+  }
+  global.AtlasSentimiento = {abrir, capital, fijarCapital, lectura};
 })(typeof window !== 'undefined' ? window : globalThis);

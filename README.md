@@ -4,6 +4,8 @@ Página para **mirar** los gráficos de Atlas desde el móvil, sin el PC encendi
 Solo lectura: las velas las pide el navegador a la API pública de Binance spot
 (`data-api.binance.vision`, con respaldo en `api.binance.com`). No hay cuentas, claves ni datos personales.
 
+Portada (`bento.js` + `bento.css`): botón ▦, casillas con semáforo, Sentimiento, C3, ballenas, freno y alertas; cada una abre su hoja.
+
 Ballenas (`ballenas.js`, dentro del Sentimiento): % en largo de las cuentas grandes (20 % con más margen, por posiciones) frente a
 la multitud en el perpetuo de Binance, con percentil de la diferencia. Mismo cálculo que `apps/features/flujos.py` de atlas-quant.
 Es contexto: no mueve la aguja.
