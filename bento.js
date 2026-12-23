@@ -33,6 +33,9 @@
     const chips = [...document.querySelectorAll('#monedas button')];
     cambia(hoja.querySelector('.bMon'), chips.map((b, i) => `<button type="button" class="chip" data-m="${i}" aria-pressed="${b.getAttribute('aria-pressed') === 'true'}">${esc(b.textContent.trim())}</button>`).join(''));
     espejo('dia', 'semBtn'); espejo('fr', 'frBtn'); espejo('c3', 'c3Btn');
+    // próxima noticia: la misma cuenta atrás que la fila de encima del gráfico (noticias.js)
+    const nt = $('ntBtn'), q = x => nt.querySelector(x);
+    if (nt) pon('nt', esc(q('em').textContent || '—'), `${q('u').hidden ? '' : '⚠ '}${q('b').textContent} · ${q('span').textContent}`, nt.classList.contains('pronto') || !q('u').hidden ? 'ojo' : '');
     if (pedida !== m.s) { pedida = m.s; senti = bal = undefined; leer(m); }
     const u = senti;
     pon('senti', u && u.puntuacion !== null ? (u.puntuacion > 0 ? '+' : '') + f(u.puntuacion, 0) : '—',
@@ -54,7 +57,7 @@
     d.innerHTML = `<div id="bentoMalla" aria-hidden="true"></div><div class="bGrid">
       <section class="bHero"><div><h2 id="bNombre"></h2><div class="bPrecio" id="bPrecio"></div></div><div class="bMon" role="group" aria-label="Moneda"></div>
         <button type="button" class="bTecla" id="bCerrar">Ver el gráfico</button></section>
-      ${cas('dia', 'Semáforo diario', 'semBtn', 'ancha')}${cas('senti', 'Sentimiento', 'sentBtn')}${cas('c3', 'C3 como base', 'c3Btn')}
+      ${cas('nt', 'Próxima noticia', 'ntBtn', 'toda')}${cas('dia', 'Semáforo diario', 'semBtn', 'ancha')}${cas('senti', 'Sentimiento', 'sentBtn')}${cas('c3', 'C3 como base', 'c3Btn')}
       ${cas('bal', 'Ballenas', 'sentBtn', 'ancha')}${cas('fr', 'Freno de pérdidas', 'frBtn')}${cas('al', 'Alertas', 'alertaBtn')}
       <p class="bPie">Velas cerradas. Todo esto es contexto: la decisión de entrar sigue siendo tuya.</p></div>`;
     document.body.appendChild(d);

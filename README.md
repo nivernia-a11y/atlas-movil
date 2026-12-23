@@ -4,7 +4,7 @@ Página para **mirar** los gráficos de Atlas desde el móvil, sin el PC encendi
 Solo lectura: las velas las pide el navegador a la API pública de Binance spot
 (`data-api.binance.vision`, con respaldo en `api.binance.com`). No hay cuentas, claves ni datos personales.
 
-Portada (`bento.js` + `bento.css`): botón ▦, casillas con semáforo, Sentimiento, C3, ballenas, freno y alertas; cada una abre su hoja.
+Portada (`bento.js` + `bento.css`): botón ▦, casillas con la próxima noticia, semáforo, Sentimiento, C3, ballenas, freno y alertas; cada una abre su hoja.
 
 Ballenas (`ballenas.js`, dentro del Sentimiento): % en largo de las cuentas grandes (20 % con más margen, por posiciones) frente a
 la multitud en el perpetuo de Binance, con percentil de la diferencia. Mismo cálculo que `apps/features/flujos.py` de atlas-quant.
@@ -23,5 +23,19 @@ etiqueta «no mejor que el azar» cuando toca, todo sin y con el diferencial de 
 (cortos con la mitad), seguimiento hacia delante de cada lectura apuntada (`atlasSentReg`) y el modo «Posición larga»
 para BTC y ADA con los mismos tramos apuntados (`atlasOperarPos`). `operar.js` se carga solo como motor (Posición larga
 y liquidez estimada). Flujo aparte (delta/CVD, funding, interés abierto, largos/cortos) y contexto (C3). No envía órdenes.
+
+**Noticias que mueven el precio** (`noticias.js`): próxima cita con cuenta atrás siempre a la vista, lista de los próximos
+7 días (previsto, anterior, dato real y movimiento de BTC a los 5 y 60 minutos) y marcas en el gráfico. Cubre la Reserva
+Federal, IPC, PCE, empleo y PIB de EE. UU. y los resultados de nueve empresas grandes. Es un calendario: no dice si el
+precio subirá o bajará ni da señales. Los avisos los manda Atlas por Telegram desde el PC.
+
+- `.github/workflows/noticias.yml` ejecuta cada media hora `noticias/generar.py`, que lee calendarios públicos sin claves y
+  deja `noticias.json` en la rama `datos` (un solo commit que se sustituye). La app lo lee de ahí: funciona con el PC apagado.
+- `noticias/apps/features/` son copias exactas de `hora_espana.py` y de los cuatro `noticias*.py` de atlas-quant. Si cambian
+  allí, se copian aquí.
+- GitHub puede parar los trabajos con horario de un repositorio que lleva 60 días sin cambios. Si pasa, la app avisa de que
+  la lista es antigua (más de 3 h) y se vuelve a poner en marcha en Actions, Noticias, «Enable workflow».
+- `noticias.json` (en main) es la reserva: las fechas oficiales de 2027, por si no hay conexión con GitHub. Se rehace con
+  `python noticias/generar.py noticias.json --fijas`.
 
 Gráficos: [TradingView Lightweight Charts](https://www.tradingview.com/lightweight-charts/) 5.2.1 (Apache 2.0, ver `LICENSE-lightweight-charts.txt`).
