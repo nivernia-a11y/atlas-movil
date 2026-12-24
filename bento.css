@@ -67,3 +67,23 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
 .bBar{background:rgba(10,5,22,.6);border:1px solid rgba(255,255,255,.25);height:15px}
 .bBar i{background:linear-gradient(90deg,#ff6b6b,#d9598c,#8d3b86)!important}
 @media(prefers-contrast:more){body::before{display:none}#bento{background:#0d0918}}
+
+/* ---- botones compactos (24-12): el gráfico manda. Solo la pantalla del gráfico; la Portada no cambia ---- */
+#app header{padding:4px 12px 2px;gap:8px}
+#app header img{width:24px;height:24px}
+#app #listaBtn,#app #sentBtn,#app #inicioBtn,#app #instalar{min-height:28px;min-width:36px;padding:0 8px;font-size:12px}
+#app .precio{padding:0 12px 2px;gap:0 10px}
+#app #portada{gap:5px;padding:2px 10px}
+#app #portada button{min-height:26px;padding:0 8px;gap:5px;font-size:11.5px}
+#app #portada i{width:8px;height:8px}
+#app .fila{gap:5px;padding:3px 10px}
+#app .fila .chip,#app .barra .chip{min-height:28px;min-width:36px;padding:0 9px;font-size:12px}
+#app .barra{gap:5px;padding:4px 10px 5px}
+#app .chip,#app #portada button{box-shadow:0 2px 6px rgba(0,0,0,.35)}
+#app .chip[aria-pressed=true]{box-shadow:0 0 0 2px rgba(255,170,185,.25) !important}
+/* el botón se ve más bajo, pero la zona que responde al dedo es algo mayor */
+#app .fila .chip,#app .barra .chip{position:relative}
+#app .fila .chip::after,#app .barra .chip::after{content:"";position:absolute;inset:-3px -2px}
+@media (orientation:landscape) and (max-height:520px){
+  #app .fila{padding:1px 10px}#app .fila .chip,#app .barra .chip{min-height:24px}#app #portada button{min-height:22px}
+}
