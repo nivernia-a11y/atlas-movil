@@ -38,7 +38,7 @@
 @media(min-width:620px){.bGrid{grid-template-columns:repeat(4,1fr)}.bCas.ancha{grid-column:span 2}}
 @media(prefers-reduced-motion:reduce){#bento *,.chip{transition:none!important}#bentoMalla{transform:none!important}}
 @media(prefers-contrast:more){#bentoMalla{display:none}}
-@media(max-width:420px){header{gap:6px}.brand small{display:none}}
+@media(max-width:420px){header{gap:6px}}
 
 /* ================= cristal sobre degradado (captura de Jose del 24-12) =================
    Fondo azul con centro oscuro, casillas y botones transparentes. Verde y rojo de velas y avisos no cambian. */
@@ -118,3 +118,8 @@ body::before,#bento{background:repeating-radial-gradient(circle at 80% 6%,transp
 .bHero,.bCas{background:linear-gradient(165deg,rgba(255,255,255,.11),rgba(255,255,255,.015) 52%,rgba(255,255,255,.055))}
 #app .chip,#app #portada button,#portada button,.chip,.bMon .chip{background:linear-gradient(165deg,rgba(255,255,255,.11),rgba(255,255,255,.015) 52%,rgba(255,255,255,.055))}
 .barra{background:transparent}
+
+/* firma junto al nombre, siempre visible; en móviles estrechos se aprieta la cabecera para que quepa */
+#app .brand small{display:inline;font-size:9.5px;margin-left:5px;text-shadow:none}
+@media(max-width:400px){#app header{gap:5px;padding-left:9px;padding-right:9px}#app .brand{letter-spacing:.02em;font-size:12px}
+  #app #listaBtn,#app #sentBtn,#app #inicioBtn{min-width:32px;padding:0 6px}}
