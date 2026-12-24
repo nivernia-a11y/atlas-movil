@@ -1,11 +1,13 @@
-# Calendario de noticias de la app del móvil. Cada media hora lee los calendarios públicos (Fed, BLS, BEA y Forex Factory) y
-# las webs de las empresas, y deja noticias.json en la rama «datos», en un solo commit que se sustituye cada vez. No toca
-# main ni la web. GitHub para los trabajos con horario a los 60 días sin cambios en el repositorio: se vuelve a poner en
-# marcha en Actions, Noticias, «Enable workflow». La app avisa si la lista tiene más de 3 h.
+# Calendario de noticias de la app del móvil. Lee los calendarios públicos (Fed, BLS, BEA y Forex Factory) y las webs de las
+# empresas, y deja noticias.json en la rama «datos», en un solo commit que se sustituye cada vez. No toca main ni la web.
+# GitHub para los trabajos con horario a los 60 días sin cambios en el repositorio: se vuelve a poner en marcha en Actions,
+# Noticias, «Enable workflow». La app avisa si la lista tiene más de 12 h.
 name: Noticias
 on:
   schedule:
-    - cron: "11,41 * * * *" # 11 min después de las horas a las que salen los datos: 14:30, 20:00 y 22:30 de España
+    # GitHub retrasa o se salta muchos de estos huecos: con dos por hora, la primera noche salió uno de quince. Se le
+    # ofrecen doce por hora para que salga alguno. No se pide de más: cada fuente se vuelve a leer solo cuando le toca.
+    - cron: "3-58/5 * * * *"
   workflow_dispatch:
 permissions:
   contents: write # solo se usa para la rama «datos»

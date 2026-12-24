@@ -2,9 +2,9 @@
  *   · Portada: próxima cita con cuenta atrás, siempre a la vista (también a pantalla completa y en la Portada ▦). Al tocarla sale la lista.
  *   · Lista: próximos 7 días con previsto, anterior, dato real y BTC a los 5 y 60 min; fuentes y cuándo se leyeron.
  *   · Gráfico: una línea vertical por cita, pasada o por venir.
- * Datos: noticias.json de la rama «datos» de este repositorio. Lo escribe GitHub cada media hora con el código del PC
- * (carpeta noticias/), así que funciona con el PC apagado. Sin red vale la última copia y, más allá, las fechas oficiales
- * de 2027 que lleva dentro la app (noticias.json). Los avisos los manda Atlas por Telegram: aquí solo se mira.
+ * Datos: noticias.json de la rama «datos» de este repositorio. Lo escribe GitHub varias veces al día, sin hora fija, con
+ * el código del PC (carpeta noticias/), así que funciona con el PC apagado. Sin red vale la última copia y, más allá, las
+ * fechas oficiales de 2027 que lleva dentro la app (noticias.json). Los avisos los manda Atlas por Telegram: aquí solo se mira.
  * Calendario, no predicción: no dice si el precio subirá o bajará ni da señales.
  * Uso: AtlasNoticias.iniciar({chart, velas, datos(), paso(), pedir(ruta)}) */
 (function (global) {
@@ -13,7 +13,7 @@
   const COPIA = 'atlasNoticias', MARCAS = 'atlasNoticiasMarcas';
   const DIA = 86400, DIAS = 7;       // segundos de un día y días de la lista
   const ABARCA = 45*DIA;             // hasta dónde llega la lista de GitHub; más allá, las fechas de la app
-  const VIEJA = 3*3600;              // se genera cada media hora: con 3 h de retraso ya se avisa
+  const VIEJA = 12*3600;             // GitHub se salta o retrasa trabajos: unas horas son normales, medio día ya no
   const ALTA = '#ffb547', MAXIMA = '#ff4d6a';
   const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
   const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -136,11 +136,14 @@
     const suya = f => { const x = c.sueltas.find(y => f === 'web de ' + y.corto); return x && enlace(x.enlace, `${f} (${x.salio ? 'nota oficial' : 'anuncio'})`); };
     return c.fuentes.map(f => suya(f) || esc(f)).join(', ');
   };
+  // Ya ha salido y esta lista aún no trae la cifra: se dice, para que no parezca que no hay dato.
+  const sinCifra = c => c.epoch <= ahora() && !c.pendiente && c.datos.length > 0 && !c.datos.some(d => d.real);
   const cita = c => {
     const btc = c.btc || BTC.get(c.epoch) || {}, m = [['m5', 5], ['m60', 60]].filter(([k]) => typeof btc[k] === 'number').map(([k, n]) => `${pct(btc[k])} a los ${n} min`);
     return `<div class="ntC${c.epoch <= ahora() ? ' pasada' : ''}"><div class="h">${c.pendiente ? '—' : esc(c.hora + (c.aprox ? '~' : ''))}</div><div>
       <span class="n">${esc(c.nombre)}</span><span class="i${c.importancia === 'máxima' ? ' max' : ''}">${esc(c.importancia)}</span>
       <div class="d">${esc(may(c.explica))}.${c.momento ? ` ${esc(may(c.momento))}.` : ''}${esc(conferencia(c))}</div>${tabla(c)}
+      ${sinCifra(c) ? '<div class="a">El dato real aún no ha llegado a esta lista. Por Telegram sale antes.</div>' : ''}
       ${m.length ? `<div>BTC en Binance: ${m.join(' · ')}</div>` : ''}
       ${c.mayor ? `<div class="d">${esc(orientativo(c))}</div>` : ''}
       ${c.provisional ? '<div class="a">Fecha por confirmar.</div>' : ''}${c.pendiente ? '<div class="a">Hora por confirmar.</div>' : ''}
@@ -166,7 +169,7 @@
       <details${abierto ? ' open' : ''}><summary>Fuentes y lo que no cubren</summary>
         ${leidas.map(f => `<div><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.nombre)}</a>: ${esc(f.que)}. Leída ${esc(f.bajado_es)}${f.error ? ` · ⚠ ${esc(f.error)}` : ''}</div>`).join('')}
         ${info ? info.no_cubre.map(x => `<div>• ${esc(x)}</div>`).join('') : ''}
-        <div>• Esta lista se actualiza cada media hora. Los avisos a la hora justa te los manda Atlas por Telegram.</div></details>`;
+        <div>• GitHub prepara esta lista varias veces al día, sin hora fija. Los avisos a la hora justa te los manda Atlas por Telegram.</div></details>`;
     hoja.querySelector('#ntMarcas').addEventListener('change', e => { conMarcas = e.target.checked; escribir(MARCAS, conMarcas); repintar(); });
   };
 

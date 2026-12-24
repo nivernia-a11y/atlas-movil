@@ -29,12 +29,13 @@ y liquidez estimada). Flujo aparte (delta/CVD, funding, interés abierto, largos
 Federal, IPC, PCE, empleo y PIB de EE. UU. y los resultados de nueve empresas grandes. Es un calendario: no dice si el
 precio subirá o bajará ni da señales. Los avisos los manda Atlas por Telegram desde el PC.
 
-- `.github/workflows/noticias.yml` ejecuta cada media hora `noticias/generar.py`, que lee calendarios públicos sin claves y
-  deja `noticias.json` en la rama `datos` (un solo commit que se sustituye). La app lo lee de ahí: funciona con el PC apagado.
+- `.github/workflows/noticias.yml` ejecuta `noticias/generar.py`, que lee calendarios públicos sin claves y deja
+  `noticias.json` en la rama `datos` (un solo commit que se sustituye). La app lo lee de ahí: funciona con el PC apagado.
+  GitHub retrasa o se salta muchos trabajos con horario, así que la lista se renueva varias veces al día y sin hora fija.
 - `noticias/apps/features/` son copias exactas de `hora_espana.py` y de los cuatro `noticias*.py` de atlas-quant. Si cambian
   allí, se copian aquí.
 - GitHub puede parar los trabajos con horario de un repositorio que lleva 60 días sin cambios. Si pasa, la app avisa de que
-  la lista es antigua (más de 3 h) y se vuelve a poner en marcha en Actions, Noticias, «Enable workflow».
+  la lista es antigua (más de 12 h) y se vuelve a poner en marcha en Actions, Noticias, «Enable workflow».
 - `noticias.json` (en main) es la reserva: las fechas oficiales de 2027, por si no hay conexión con GitHub. Se rehace con
   `python noticias/generar.py noticias.json --fijas`.
 

@@ -1,6 +1,6 @@
 """Genera noticias.json, el calendario de noticias de la app del móvil.
 
-Lo ejecuta GitHub cada media hora (.github/workflows/noticias.yml), así que funciona con el PC apagado. Usa los mismos
+Lo ejecuta GitHub varias veces al día (.github/workflows/noticias.yml), así que funciona con el PC apagado. Usa los mismos
 ficheros que el PC: hora_espana.py y los cuatro noticias*.py de apps/features/ son copias exactas de atlas-quant (si
 cambian allí, se copian aquí). Lee calendarios y webs públicas, busca el dato real de lo que acaba de salir y lo escribe.
 No manda avisos ni usa claves o datos personales.
