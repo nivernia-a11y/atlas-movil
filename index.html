@@ -145,7 +145,7 @@ body.foco #zona{margin-top:0}
 .alC input{width:20px;height:20px;accent-color:var(--cyan)}
 #alTipo .chip[aria-pressed=true],#alTf .chip[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
 </style>
-<link rel="stylesheet" href="bento.css?v=2">
+<link rel="stylesheet" href="bento.css?v=3">
 </head>
 <body>
 <div id="app">
@@ -313,7 +313,7 @@ body.foco #zona{margin-top:0}
 <script src="ballenas.js?v=1"></script>
 <script src="sentimiento.js?v=7"></script>
 <script src="noticias.js?v=2"></script>
-<script src="bento.js?v=2"></script>
+<script src="bento.js?v=3"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -378,7 +378,7 @@ const fechaDia = new Intl.DateTimeFormat('es-ES', {weekday:'short', day:'numeric
 
 const chart = LW.createChart($('graf'), {
   autoSize: true,
-  layout: {background:{type:'solid', color:C.bg}, textColor:C.dim, fontSize:11, attributionLogo:false, // sin logotipo TV en el gráfico (crédito en la hoja de Patrones)
+  layout: {background:{type:'solid', color:'transparent'}, textColor:C.dim, fontSize:11, attributionLogo:false, // sin logotipo TV en el gráfico (crédito en la hoja de Patrones)
     fontFamily:'"Segoe UI",system-ui,-apple-system,Roboto,sans-serif', panes:{separatorColor:C.line, enableResize:true}},
   grid: {vertLines:{color:'rgba(19,32,46,.55)'}, horzLines:{color:'rgba(19,32,46,.55)'}},
   rightPriceScale: {borderColor:C.line, scaleMargins:{top:0.16, bottom:0.22}},
