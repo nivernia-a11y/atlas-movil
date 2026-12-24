@@ -39,3 +39,31 @@
 @media(prefers-reduced-motion:reduce){#bento *,.chip{transition:none!important}#bentoMalla{transform:none!important}}
 @media(prefers-contrast:more){#bentoMalla{display:none}}
 @media(max-width:420px){header{gap:6px}.brand small{display:none}}
+
+/* ================= cristal sobre degradado (captura de Jose del 24-12) =================
+   Fondo coral, morado y azul con centro oscuro, casillas y botones transparentes. Verde y rojo de velas y avisos no cambian. */
+:root{--bg:#0a0710;--panel:rgba(22,15,40,.6);--line:rgba(255,255,255,.2);--ink:#fdf3f5;--dim:#c9b3c1;--cyan:#ff9aa6;
+  --tecla:transparent;--hueco:rgba(12,6,24,.55);--borde:rgba(255,255,255,.34);--suave:#ead3dc;--sombra:0 14px 30px rgba(0,0,0,.45);
+  --rosa:linear-gradient(100deg,rgba(255,107,107,.36),rgba(142,58,126,.36));--vidrio:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.025) 45%,rgba(255,255,255,.07))}
+html,body{background:#0a0710}
+body::before,#bento{background:
+  repeating-radial-gradient(circle at 86% 12%,transparent 0 84px,rgba(255,255,255,.055) 85px 86px),
+  radial-gradient(70vmax 34vmax at -10% 14%,rgba(255,90,74,.82),transparent 70%),radial-gradient(70vmax 34vmax at 110% 14%,rgba(46,166,255,.82),transparent 70%),
+  radial-gradient(60vmax 30vmax at -12% 72%,rgba(255,45,100,.74),transparent 70%),radial-gradient(60vmax 32vmax at 112% 74%,rgba(42,168,255,.66),transparent 70%),
+  radial-gradient(90vmax 30vmax at 40% -4%,rgba(96,60,126,.75),transparent 70%),radial-gradient(100vmax 36vmax at 50% 104%,rgba(29,37,84,.85),transparent 70%),#0a0710}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}
+#bento{background-attachment:fixed}#bentoMalla{display:none}
+.chip,#portada button{background:var(--rosa);border:1px solid var(--borde);border-radius:999px;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.chip[aria-pressed=true]{background:linear-gradient(100deg,#e8646e,#8d3b86) !important;color:#fff !important;border-color:#fff !important;box-shadow:0 0 0 3px rgba(255,170,185,.25) !important}
+.barra{background:rgba(14,8,26,.45)}
+#hoja>div,.hojaP>div{background:var(--vidrio),#1b1231;border:2px solid rgba(255,255,255,.25);border-radius:30px 30px 0 0}
+#seHoja{background:radial-gradient(70vmax 34vmax at -10% 10%,rgba(255,90,74,.55),transparent 70%),radial-gradient(70vmax 34vmax at 110% 30%,rgba(46,166,255,.55),transparent 70%),#0d0918 !important}
+#seHoja .seKv>div{background:var(--vidrio);border:1px solid rgba(255,255,255,.22);border-radius:18px}
+.bHero,.bCas{background:var(--vidrio);border:2px solid rgba(255,255,255,.25);border-top-color:rgba(255,255,255,.45);border-radius:30px;box-shadow:var(--sombra),inset 0 0 22px rgba(255,255,255,.04)}
+.bMon .chip{background:var(--rosa);border-width:2px}
+.bTecla{border-radius:999px;border:2px solid #ffc4cc;background:linear-gradient(100deg,rgba(255,107,107,.72),rgba(150,62,132,.72));box-shadow:0 0 0 6px rgba(255,190,200,.16),var(--sombra)}
+.bIco{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,120,150,.22);border:2px solid rgba(255,255,255,.3);box-shadow:0 8px 18px rgba(0,0,0,.4)}
+.bIco svg{width:23px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bBar{background:rgba(10,5,22,.6);border:1px solid rgba(255,255,255,.25);height:15px}
+.bBar i{background:linear-gradient(90deg,#ff6b6b,#d9598c,#8d3b86)!important}
+@media(prefers-contrast:more){body::before{display:none}#bento{background:#0d0918}}

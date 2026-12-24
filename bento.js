@@ -50,7 +50,10 @@
     if (global.AtlasBallenas) AtlasBallenas.cargar(o.pedir, m.s).then(x => { if (vale()) { bal = x; pintar(); } });
   }
 
-  const cas = (c, nombre, abre, clase) => `<button type="button" class="bCas ${clase || ''}" data-abre="${abre}"><b>${nombre}</b><span class="dato" data-d="${c}"></span><span class="est" data-s="${c}"></span></button>`;
+  const ICO = {nt: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', dia: 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2 2M16.4 16.4l2 2M5.6 18.4l2-2M16.4 7.6l2-2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+    senti: 'M4 17a8 8 0 1 1 16 0M12 17l4-6', c3: 'M4 18l5-6 4 3 7-9M16 6h4v4', bal: 'M3 13c0-4 4-6 8-6 5 0 7 3 7 6 0 3-3 5-7 5-5 0-8-2-8-5ZM18 12c1-1 2-3 3-3M7.5 12h.01',
+    fr: 'M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6ZM9 12l2 2 4-4', al: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15ZM10 21h4'};
+  const cas = (c, nombre, abre, clase) => `<button type="button" class="bCas ${clase || ''}" data-abre="${abre}"><span class="bIco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[c]}"/></svg></span><b>${nombre}</b><span class="dato" data-d="${c}"></span><span class="est" data-s="${c}"></span></button>`;
   function crear() {
     const d = document.createElement('div');
     d.id = 'bento'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Portada'); d.tabIndex = -1;
