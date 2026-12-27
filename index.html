@@ -193,6 +193,7 @@ body.foco #zona{margin-top:0}
     <button class="chip" data-k="vd" title="Velas con delta">Velas Δ</button>
     <button class="chip" id="compararBtn" aria-pressed="false">⇄ Comparar</button>
     <button class="chip" id="ajustesBtn" aria-label="Ajustes de indicadores">⚙</button>
+    <button class="chip" id="analogosBtn" title="Tramos del pasado parecidos a los 30 últimos días de BTC. No predice la dirección">📈 Análogos</button>
     <button class="chip" id="alertaBtn">🔔 Alerta</button>
     <button class="chip herr" id="lineaBtn" aria-pressed="false">✏️ Línea</button>
     <button class="chip herr" id="medirBtn" aria-pressed="false">📏 Medir</button>
@@ -314,6 +315,8 @@ body.foco #zona{margin-top:0}
 <script src="sentimiento.js?v=7"></script>
 <script src="noticias.js?v=2"></script>
 <script src="bento.js?v=3"></script>
+<script src="analogos-motor.js?v=1"></script>
+<script src="analogos.js?v=1"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -1623,6 +1626,10 @@ const velasDelta = (() => {
 
 // Noticias que mueven el precio: cuenta atrás en la portada, lista de 7 días y marcas en el gráfico (noticias.js)
 AtlasNoticias.iniciar({chart, velas, datos: () => D, paso: () => tfInfo()[2]/1000, pedir: ruta => pedir(ruta, REST0)});
+
+// Análogos de BTC diario: misma vista que la pestaña del PC, calculada en el móvil (analogos.js + analogos-motor.js)
+AtlasAnalogosMovil.iniciar({pedir: ruta => pedir(ruta, REST0)});
+$('analogosBtn').addEventListener('click', () => AtlasAnalogosMovil.abrir());
 
 pintarBotones();
 cargar();
