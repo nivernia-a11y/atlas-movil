@@ -1,0 +1,24 @@
+/* Atlas en la pantalla del Tesla (clase «coche» en <html>, la pone coche.js): botones de 48 px y pocos a la vista. En el móvil nada de esto se aplica. */
+.coche #app header{padding:6px 14px 4px;gap:10px}
+.coche #app header img{width:34px;height:34px}
+.coche #app .brand{font-size:17px}.coche #app .brand small{font-size:13px}
+/* El centro de la cabecera queda libre: ahí pone «Tesla Android» su botón de cerrar */
+.coche #estado{margin-left:6px;font-size:15px}.coche #inicioBtn{margin-left:auto}
+.coche .chip,.coche #app .chip,.coche #app #portada button,.coche #app #inicioBtn,.coche #app #sentBtn,.coche #app #listaBtn,.coche #app .fila .chip,.coche #app .barra .chip{min-height:48px;min-width:56px;padding:0 16px;font-size:16px;font-weight:600;border-radius:14px}
+.coche #app #portada button{gap:8px;font-size:15px}
+.coche #app #portada i{width:11px;height:11px}
+.coche #app #portada{gap:8px;padding:4px 14px}
+.coche #app #portada #ntBtn{flex:1.2 1 0;min-width:0}
+.coche #app .precio{align-items:center;gap:0 16px;padding:2px 14px}
+.coche #nombre{width:auto;font-size:16px}.coche #ult{font-size:28px}.coche #var,.coche #cuenta{font-size:17px}
+.coche #app .fila,.coche #app .barra{gap:8px;padding:4px 14px;overflow:visible}
+.coche #app .fila .chip::after,.coche #app .barra .chip::after{inset:-3px}
+.coche #app .barra{padding:7px 14px 8px}
+.coFila{display:flex;flex-wrap:wrap;justify-content:space-between}
+.coche #leyenda{font-size:14px}.coche #poolsTxt,.coche #patTxt{font-size:14px}.coche #toast{font-size:16px}
+/* Los menús: los mismos botones de siempre, agrupados */
+.coMenu{position:fixed;z-index:60;display:none;flex-wrap:wrap;gap:10px;width:min(620px,calc(100vw - 28px));padding:14px;border-radius:20px;background:#0e1b36;border:2px solid rgba(255,255,255,.3);box-shadow:0 14px 34px rgba(0,0,0,.7)}
+.coMenu.on{display:flex}
+.coBtn::before{content:"";flex:none;width:7px;height:7px;margin-right:9px;display:inline-block;vertical-align:3px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.coBtn[aria-expanded=true]::before{transform:rotate(225deg);vertical-align:-1px}
+@media(max-width:1000px){.coche #estado span{display:none}.coche #app #inicioBtn,.coche #app #sentBtn,.coche #app #listaBtn{padding:0 10px}}
