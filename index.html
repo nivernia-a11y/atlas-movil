@@ -41,6 +41,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 .chip{flex:none;min-height:36px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);
   background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .chip[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px rgba(34,230,216,.25),0 0 12px rgba(34,230,216,.25) inset}
+.ic{width:1.2em;height:1.2em;vertical-align:-.24em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .chip:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
 .tf .chip{min-width:46px;padding:0 8px;font-weight:500}
 #zona{position:relative;flex:1;margin:6px 0 0;border-top:1px solid var(--line)}
@@ -154,9 +155,9 @@ body.foco #zona{margin-top:0}
     <img src="icon-180.png" alt="">
     <div class="brand">ATLAS TERMINAL<small>by José AR</small></div>
     <div id="estado" role="status"><i></i><span>Conectando…</span></div>
-    <button class="chip" id="inicioBtn" aria-label="Portada">▦<span class="lbl"> Portada</span></button>
-    <button class="chip" id="sentBtn" aria-label="Sentimiento técnico">📊<span class="lbl"> Sentimiento</span></button>
-    <button class="chip" id="listaBtn" aria-label="Lista de monedas">☰<span class="lbl"> Lista</span></button>
+    <button class="chip" id="inicioBtn" aria-label="Portada"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span class="lbl"> Portada</span></button>
+    <button class="chip" id="sentBtn" aria-label="Sentimiento técnico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span class="lbl"> Sentimiento</span></button>
+    <button class="chip" id="listaBtn" aria-label="Lista de monedas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lbl"> Lista</span></button>
     <button class="chip" id="instalar" hidden>Instalar</button>
   </header>
   <div class="precio">
@@ -192,14 +193,14 @@ body.foco #zona{margin-top:0}
     <button class="chip" data-k="macd">MACD</button>
     <button class="chip" data-k="perfil">Perfil vol.</button>
     <button class="chip" data-k="vd" title="Velas con delta">Velas Δ</button>
-    <button class="chip" id="compararBtn" aria-pressed="false">⇄ Comparar</button>
-    <button class="chip" id="ajustesBtn" aria-label="Ajustes de indicadores">⚙</button>
-    <button class="chip" id="analogosBtn" title="Tramos del pasado parecidos a los 30 últimos días de BTC. No predice la dirección">📈 Análogos</button>
-    <button class="chip" id="alertaBtn">🔔 Alerta</button>
-    <button class="chip herr" id="lineaBtn" aria-pressed="false">✏️ Línea</button>
-    <button class="chip herr" id="medirBtn" aria-pressed="false">📏 Medir</button>
-    <button class="chip herr" id="tendBtn" aria-pressed="false">📐 Tendencia</button>
-    <button class="chip" id="pantallaBtn" aria-pressed="false" aria-label="Pantalla completa">⛶ Completa</button>
+    <button class="chip" id="compararBtn" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg> Comparar</button>
+    <button class="chip" id="ajustesBtn" aria-label="Ajustes de indicadores"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <button class="chip" id="analogosBtn" title="Tramos del pasado parecidos a los 30 últimos días de BTC. No predice la dirección"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg> Análogos</button>
+    <button class="chip" id="alertaBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg> Alerta</button>
+    <button class="chip herr" id="lineaBtn" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg> Línea</button>
+    <button class="chip herr" id="medirBtn" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15L15 3l6 6L9 21zM7 11l2 2M10 8l3 3M13 5l2 2"/></svg> Medir</button>
+    <button class="chip herr" id="tendBtn" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17L18 7"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/></svg> Tendencia</button>
+    <button class="chip" id="pantallaBtn" aria-pressed="false" aria-label="Pantalla completa"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg> Completa</button>
     <button class="chip" id="ir" data-k="ir" aria-pressed="false">Ir al final</button>
   </div>
 </div>
@@ -306,18 +307,19 @@ body.foco #zona{margin-top:0}
   <button class="chip" id="hojaOk">Entendido</button>
 </div></div>
 <script src="lw-5.2.1.js"></script>
+<script src="util.js?v=1"></script>
 <script src="patrones.js?v=4"></script>
 <script src="velas-delta.js?v=1"></script>
-<script src="operar.js?v=4"></script>
+<script src="operar.js?v=5"></script>
 <script src="sentimiento-motor.js?v=3"></script>
 <script src="decision.js?v=2"></script>
 <script src="cartera-motor.js?v=1"></script>
 <script src="ballenas.js?v=1"></script>
-<script src="sentimiento.js?v=7"></script>
-<script src="noticias.js?v=2"></script>
-<script src="bento.js?v=3"></script>
+<script src="sentimiento.js?v=8"></script>
+<script src="noticias.js?v=3"></script>
+<script src="bento.js?v=4"></script>
 <script src="analogos-motor.js?v=1"></script>
-<script src="analogos.js?v=1"></script>
+<script src="analogos.js?v=2"></script>
 <script>
 {
 const LW = window.LightweightCharts;
@@ -354,7 +356,7 @@ st.cfg = Object.assign({}, CFG0, guardado.cfg || {});
 // Velas con delta: N, umbral, margen del stop, largo de la caja, cajas, compras y ventas (mismos valores que el PC).
 const VD0 = {n:20, umbral_delta_pct:0, margen_stop_pct:0.1, caja_velas:10, ver_cajas:true, compras:true, ventas:true};
 st.vdCfg = Object.assign({}, VD0, guardado.vdCfg || {});
-const guardar = () => { try { localStorage.setItem('atlasMovil', JSON.stringify(st)); } catch {} };
+const guardar = () => { AtlasUtil.escribir('atlasMovil', st); };
 
 const $ = id => document.getElementById(id);
 const moneda = () => MONEDAS.find(m => m.s === st.s) || MONEDAS[0];
@@ -633,7 +635,7 @@ chart.timeScale().subscribeVisibleLogicalRangeChange(async r => {
     if (mi !== gen) return;
     if (k.length < 1000) sinMas = true;
     if (k.length) { D = k.map(aVela).filter(v => v.time < D[0].time).concat(D); pintar(true); visibles(); if (st.pools) pools.recalcular(); }
-  } catch {} finally { cargandoAntiguas = false; }
+  } catch (e) { AtlasUtil.fallo('velas antiguas', e); } finally { cargandoAntiguas = false; }
 });
 
 // --- Tiempo real por WebSocket, con respaldo y reconexión ---
@@ -904,7 +906,7 @@ const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; });
 window.addEventListener('appinstalled', () => { $('instalar').hidden = true; promptInstalar = null; });
 $('instalar').addEventListener('click', async () => {
-  if (promptInstalar) { promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch {} promptInstalar = null; return; }
+  if (promptInstalar) { promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch (e) { AtlasUtil.fallo('instalar', e); } promptInstalar = null; return; }
   const pasos = iOS
     ? ['Abre esta página en <b>Safari</b>.', 'Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).', 'Elige <b>«Añadir a pantalla de inicio»</b> y pulsa <b>Añadir</b>.']
     : ['Pulsa el menú <b>⋮</b> de Chrome (arriba a la derecha).', 'Elige <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.', 'Pulsa <b>Instalar</b>. Te quedará el icono de Atlas.'];
@@ -965,8 +967,8 @@ const precioTexto = (v, d) => v.toFixed(d).replace('.', ',');  // sin miles: 950
 const abrirTelegram = txt => {
   const bot = $('alBot').value.trim().replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '');
   if (!/^[A-Za-z0-9_]{5,32}$/.test(bot)) { $('alMsg').textContent = 'Escribe el nombre de tu bot (el de BotFather, termina en «bot»).'; $('alBot').focus(); return; }
-  try { localStorage.setItem('atlasBot', bot); } catch {}
-  try { navigator.clipboard && navigator.clipboard.writeText(txt); } catch {}
+  try { localStorage.setItem('atlasBot', bot); } catch (e) { AtlasUtil.fallo('guardar el bot', e); }
+  try { navigator.clipboard && navigator.clipboard.writeText(txt); } catch (e) { AtlasUtil.fallo('copiar', e); }
   $('alMsg').textContent = `Orden: ${txt} (copiada también, por si Telegram no la pega).`;
   if (marcas) marcas.enviada(txt);
   location.href = `https://t.me/${bot}?text=${encodeURIComponent(txt)}`;
@@ -1026,8 +1028,7 @@ $('alertaBtn').addEventListener('pointerdown', () => { pulsado = setTimeout(() =
 // - Medir: pulsa 📏 Medir y toca dos puntos: % de cambio, velas y tiempo entre ellos.
 // ============================================================================
 marcas = (() => {
-  const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') ?? d; } catch { return d; } };
-  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const {leer, escribir} = AtlasUtil;
   let AL = leer('atlasAlertasMovil', []), LIN = leer('atlasLineas', {});
   const DIAS = 864e5;
   AL = AL.filter(a => Date.now() - a.t < (a.estado === 'tocada' ? 3 : 30)*DIAS);  // limpieza: tocadas 3 días, resto 30
@@ -1120,7 +1121,7 @@ marcas = (() => {
     med.b = {p:precio, li, t}; ponerModo(null); pintarTodo();
     const pc = (med.b.p - med.a.p)/med.a.p*100, velasN = med.a.li != null && med.b.li != null ? Math.abs(med.b.li - med.a.li) : null;
     toast(`${pc >= 0 ? '+' : ''}${fmt(pc, 2)} % · ${fmt(med.b.p - med.a.p, m.dec)}` +
-      (velasN != null ? ` · ${velasN} velas · ${duracion(Math.abs(med.b.t - med.a.t))}` : '') + ' (pulsa 📏 para borrar)', 0);
+      (velasN != null ? ` · ${velasN} velas · ${duracion(Math.abs(med.b.t - med.a.t))}` : '') + ' (pulsa Medir para borrar)', 0);
   });
   return {pintarTodo, revisar, enviada, pintarLista, toast};
 })();
@@ -1139,9 +1140,9 @@ marcas = (() => {
   const refrescar = async () => {
     const datos = {}, spot = MONEDAS.filter(m => !m.fut).map(m => m.s);
     try { const r = await pedir(`/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(spot))}`, REST0);
-      for (const x of r) datos[x.symbol] = {o:+x.openPrice, c:+x.lastPrice}; } catch {}
+      for (const x of r) datos[x.symbol] = {o:+x.openPrice, c:+x.lastPrice}; } catch (e) { AtlasUtil.fallo('precios del día', e); }
     await Promise.all(MONEDAS.filter(m => m.fut).map(async m => { try {
-      const x = await pedir(`/fapi/v1/ticker/24hr?symbol=${m.s}`, API(m).bases); datos[m.s] = {o:+x.openPrice, c:+x.lastPrice}; } catch {} }));
+      const x = await pedir(`/fapi/v1/ticker/24hr?symbol=${m.s}`, API(m).bases); datos[m.s] = {o:+x.openPrice, c:+x.lastPrice}; } catch (e) { AtlasUtil.fallo('precios del día', e); } }));
     pintarFilas(datos);
     $('listaEstado').textContent = Object.keys(datos).length ? `Variación de las últimas 24 h · ${hora.format(new Date())}` : 'Sin conexión con Binance.';
   };
@@ -1226,7 +1227,7 @@ marcas = (() => {
   $('frGano').addEventListener('click', () => apuntar(1));
   $('frCapOk').addEventListener('click', () => { try { AtlasSentimiento.fijarCapital(num($('frCapital').value)); msg('Capital guardado (también vale para el plan del Sentimiento).'); } catch (e) { msg(e.message, true); } pintarFreno(); });
   $('frLista').addEventListener('click', e => { const b = e.target.closest('[data-frq]'); if (!b) return;
-    const filas = leerF(); filas.splice(+b.dataset.frq, 1); try { localStorage.setItem(CLAVE, JSON.stringify(filas)); } catch {} msg('Borrado.'); pintarFreno(); });
+    const filas = leerF(); filas.splice(+b.dataset.frq, 1); msg(AtlasUtil.escribir(CLAVE, filas) ? 'Borrado.' : 'Este móvil no deja guardar datos.'); pintarFreno(); });
   $('frCerrar').addEventListener('click', () => abrir('frHoja', false));
   for (const id of ['semHoja', 'frHoja']) $(id).addEventListener('click', e => { if (e.target.id === id) abrir(id, false); });
   // El Sentimiento lee de aquí el freno y el semáforo
@@ -1338,8 +1339,7 @@ marcas = (() => {
 // Todo se guarda solo en este móvil.
 // ============================================================================
 extras = (() => {
-  const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || '') ?? d; } catch { return d; } };
-  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const {leer, escribir} = AtlasUtil;
   const segTf = () => tfInfo()[2]/1000;
 
   // --- Índice lógico (con decimales) de un instante: sirve en cualquier temporalidad y fuera del rango cargado.
@@ -1464,7 +1464,7 @@ extras = (() => {
     try { const datos = await traer(1000); if (mi !== cmpGen) return;
       const desde = D.length ? D[0].time : 0; cmpS.setData(datos.filter(x => x.time >= desde));
       $('cmpTxt').textContent = `· vs ${otra.t} (amarillo) en %`;
-      cmpTimer = setInterval(async () => { try { const u = await traer(2); if (mi !== cmpGen) return; u.forEach(x => cmpS.update(x)); } catch {} }, 30000);
+      cmpTimer = setInterval(async () => { try { const u = await traer(2); if (mi !== cmpGen) return; u.forEach(x => cmpS.update(x)); } catch (e) { AtlasUtil.fallo('comparar', e); } }, 30000);
     } catch { $('cmpTxt').textContent = `· no se pudo cargar ${otra.t}`; }
   };
   const cerrarCmp = () => $('cmpHoja').classList.remove('on');
