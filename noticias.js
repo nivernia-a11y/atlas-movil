@@ -15,9 +15,7 @@
   const ABARCA = 45*DIA;             // hasta dónde llega la lista de GitHub; más allá, las fechas de la app
   const VIEJA = 12*3600;             // GitHub se salta o retrasa trabajos: unas horas son normales, medio día ya no
   const ALTA = '#ffb547', MAXIMA = '#ff4d6a';
-  const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
-  const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+  const {leer, escribir, esc, fallo} = global.AtlasUtil;
   const may = s => s.charAt(0).toUpperCase() + s.slice(1);
   const ahora = () => Date.now()/1000;
   const madrid = (s, o) => new Date(s*1000).toLocaleString('es-ES', {timeZone:'Europe/Madrid', ...o});
@@ -72,7 +70,7 @@
         if (!k.length || k[0][0] !== e*1000) continue;
         const v = n => k[n-1] && k[n-1][6] < Date.now() ? 100*(k[n-1][4]/k[0][1] - 1) : null;
         BTC.set(e, {m5:v(5), m60:v(60)});
-      } catch {}  // Binance no responde: se intenta otra vez en la siguiente carga
+      } catch (e) { fallo('Noticias, velas de Binance', e); }  // Binance no responde: se intenta otra vez en la siguiente carga
     }
   };
   // Lo que ha fallado, en una frase cada cosa. Vacío = todo al día.
