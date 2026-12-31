@@ -6,6 +6,9 @@ Solo lectura: las velas las pide el navegador a la API pública de Binance spot
 
 Portada (`bento.js` + `bento.css`): botón ▦, casillas con la próxima noticia, semáforo, Sentimiento, C3, ballenas, freno y alertas; cada una abre su hoja.
 
+En la pantalla del Tesla (`coche.js` + `coche.css`): si la página va incrustada, o con `?coche=1`, botones de 48 px y los indicadores,
+las herramientas de dibujo y los demás tiempos agrupados en menús. En el móvil no cambia nada.
+
 Ballenas (`ballenas.js`, dentro del Sentimiento): % en largo de las cuentas grandes (20 % con más margen, por posiciones) frente a
 la multitud en el perpetuo de Binance, con percentil de la diferencia. Mismo cálculo que `apps/features/flujos.py` de atlas-quant.
 Es contexto: no mueve la aguja.
