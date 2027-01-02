@@ -9,23 +9,27 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Atlas">
 <meta name="robots" content="noindex,nofollow">
+<!-- auditoría 30-12: política de seguridad de contenido. Solo puede hablar con Binance (contado, futuros y espejos) y con la rama «datos» de este repositorio; nada de scripts ni marcos de otras webs. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://data-api.binance.vision https://api.binance.com https://fapi.binance.com wss://data-stream.binance.vision wss://stream.binance.com wss://stream.binance.com:9443 wss://fstream.binance.com https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Atlas Terminal</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-32.png">
 <link rel="apple-touch-icon" href="icon-180.png">
+<!-- Aspecto (como la 2.12.0 del PC): modo noche/día, color de acción y modo ligero. Antes de pintar, para no parpadear -->
+<script src="tema.js?v=1"></script>
 <style>
 /* Atlas Terminal móvil: solo para MIRAR. Velas de la API pública de Binance spot,
    pedidas por el propio navegador. Sin cuentas, sin claves, sin datos guardados fuera del móvil. */
 :root{--bg:#05080d;--panel:#0a111b;--line:#13202e;--ink:#d9e6f2;--dim:#7d8fa3;
-  --cyan:#22e6d8;--orange:#ffb547;--up:#1fd18a;--down:#ff4d6a;--pink:#ff5ad1;color-scheme:dark}
+  --cyan:var(--t-acento);--orange:#ffb547;--up:#1fd18a;--down:#ff4d6a;--pink:#ff5ad1;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
   font:15px/1.35 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
 #app{display:flex;flex-direction:column;height:100dvh;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{display:flex;align-items:center;gap:10px;padding:8px 12px 4px}
-header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,230,216,.35)}
-.brand{font-weight:700;letter-spacing:.05em;font-size:clamp(12px,3.6vw,14px);white-space:nowrap;color:var(--cyan);text-shadow:0 0 8px rgba(34,230,216,.45)}
+header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px color-mix(in srgb, var(--t-acento) 35%, transparent)}
+.brand{font-weight:700;letter-spacing:.05em;font-size:clamp(12px,3.6vw,14px);white-space:nowrap;color:var(--cyan);text-shadow:0 0 8px color-mix(in srgb, var(--t-acento) 45%, transparent)}
 .brand small{color:var(--dim);font-weight:400;letter-spacing:0;margin-left:4px}
 #estado{margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);white-space:nowrap}
 #estado i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
@@ -40,7 +44,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 .fila::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:36px;min-width:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);
   background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.chip[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px rgba(34,230,216,.25),0 0 12px rgba(34,230,216,.25) inset}
+.chip[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px color-mix(in srgb, var(--t-acento) 25%, transparent),0 0 12px color-mix(in srgb, var(--t-acento) 25%, transparent) inset}
 .ic{width:1.2em;height:1.2em;vertical-align:-.24em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .chip:focus-visible{outline:2px solid var(--orange);outline-offset:1px}
 .tf .chip{min-width:46px;padding:0 8px;font-weight:500}
@@ -75,7 +79,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px rgba(34,
 #hoja.on,.hojaP.on{display:flex}
 .hojaP{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
 #hoja>div,.hojaP>div{max-height:80dvh;overflow:auto;width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;
-  padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(34,230,216,.15)}
+  padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px color-mix(in srgb, var(--t-acento) 15%, transparent)}
 #patDet p{margin:0 0 10px;font-size:14px;color:var(--ink)}#patDet b{color:#ffd166}
 #hoja h2,.hojaP h2{margin:0 0 8px;font-size:18px;color:var(--cyan)}
 #hoja ol{margin:0 0 14px;padding-left:20px}#hoja li{margin:6px 0}
@@ -148,6 +152,7 @@ body.foco #zona{margin-top:0}
 </style>
 <link rel="stylesheet" href="bento.css?v=5">
 <link rel="stylesheet" href="coche.css?v=1">
+<link rel="stylesheet" href="tema.css?v=1">
 </head>
 <body>
 <div id="app">
@@ -271,7 +276,10 @@ body.foco #zona{margin-top:0}
   <div class="alF"><button class="chip" id="cmpQuitar">Quitar comparación</button><button class="chip" id="cmpCerrar">Cerrar</button></div>
 </div></div>
 <div id="ajHoja" class="hojaP" role="dialog" aria-modal="true" aria-labelledby="ajHojaT"><div>
-  <h2 id="ajHojaT">Ajustes de indicadores</h2>
+  <h2 id="ajHojaT">Ajustes</h2>
+  <h3 style="margin:4px 0 8px;font-size:13px">Aspecto</h3>
+  <div id="ajAspecto"></div>
+  <h3 style="margin:6px 0 6px;font-size:13px">Indicadores</h3>
   <div class="ajG">
     <label>EMA rápida <input id="ajE1" inputmode="numeric"></label>
     <label>EMA media <input id="ajE2" inputmode="numeric"></label>
@@ -346,6 +354,11 @@ const REST = ['https://data-api.binance.vision','https://api.binance.com'];
 const WS = ['wss://data-stream.binance.vision','wss://stream.binance.com:443','wss://stream.binance.com:9443'];
 const REST0 = REST;
 const C = {bg:'#05080d',line:'#13202e',ink:'#d9e6f2',dim:'#7d8fa3',cyan:'#22e6d8',orange:'#ffb547',up:'#1fd18a',down:'#ff4d6a',pink:'#ff5ad1'};
+// Aspecto: de día, tonos para fondo claro (tema.js ya puso data-modo en <html>). Mismo significado que de noche
+const DIA = document.documentElement.dataset.modo === 'dia';
+if (DIA) Object.assign(C, {bg:'#ffffff', line:'#d7dce4', ink:'#0f172a', dim:'#475569', orange:'#a16207', up:'#0a8f5a', down:'#c8233e'});
+const acentoHex = () => { const v = document.documentElement.style.getPropertyValue('--t-acento').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : '#22e6d8'; };
+const cruz = () => { const l = {color: acentoHex() + '73', labelBackgroundColor: DIA ? '#1f2937' : '#0f2a30'}; return {vertLine: l, horzLine: l}; };
 
 // Preferencias recordadas solo en este móvil.
 const guardado = (() => { try { return JSON.parse(localStorage.getItem('atlasMovil') || '{}'); } catch { return {}; } })();
@@ -386,14 +399,12 @@ const chart = LW.createChart($('graf'), {
   autoSize: true,
   layout: {background:{type:'solid', color:'transparent'}, textColor:C.dim, fontSize:11, attributionLogo:false, // sin logotipo TV en el gráfico (crédito en la hoja de Patrones)
     fontFamily:'"Segoe UI",system-ui,-apple-system,Roboto,sans-serif', panes:{separatorColor:C.line, enableResize:true}},
-  grid: {vertLines:{color:'rgba(19,32,46,.55)'}, horzLines:{color:'rgba(19,32,46,.55)'}},
+  grid: {vertLines:{color: DIA ? '#e8ecf2' : 'rgba(19,32,46,.55)'}, horzLines:{color: DIA ? '#e8ecf2' : 'rgba(19,32,46,.55)'}},
   rightPriceScale: {borderColor:C.line, scaleMargins:{top:0.16, bottom:0.22}},
   timeScale: {borderColor:C.line, rightOffset:6, barSpacing:7, minBarSpacing:1.5, timeVisible:true, secondsVisible:false,
     tickMarkFormatter: (t, tipo) => { const d = new Date(t*1000);
       return tipo === 0 ? String(d.getFullYear()) : tipo === 1 ? mes.format(d) : tipo === 2 ? dia.format(d) : hora.format(d); }},
-  crosshair: {mode: LW.CrosshairMode.Normal,
-    vertLine:{color:'rgba(34,230,216,.45)', labelBackgroundColor:'#0f2a30'},
-    horzLine:{color:'rgba(34,230,216,.45)', labelBackgroundColor:'#0f2a30'}},
+  crosshair: Object.assign({mode: LW.CrosshairMode.Normal}, cruz()),  // la cruz sigue el color de acción elegido
   localization: {locale:'es-ES', timeFormatter: t => (tfInfo()[2] >= 864e5 ? fechaDia : completa).format(new Date(t*1000))},
   handleScale: {axisPressedMouseMove:{time:true, price:true}, pinch:true, mouseWheel:true},
   handleScroll: {vertTouchDrag:true, horzTouchDrag:true, pressedMouseMove:true, mouseWheel:true},
@@ -1637,5 +1648,10 @@ cargar();
 }
 </script>
 <script src="coche.js?v=1"></script>
+<script>
+// Aspecto: controles en la hoja de Ajustes y la cruz del gráfico al cambiar de color (el modo recarga la página)
+window.ATLAS_ASPECTO?.controles(document.getElementById('ajAspecto'));
+document.addEventListener('atlas:aspecto', () => { try { chart.applyOptions({crosshair: cruz()}); } catch (e) {} });
+</script>
 </body>
 </html>
