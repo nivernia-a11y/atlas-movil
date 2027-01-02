@@ -3,7 +3,7 @@
 (function (global) {
   'use strict';
   const $ = id => document.getElementById(id);
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const {esc} = global.AtlasUtil;
   const f = (x, d) => Number(x).toLocaleString('es-ES', {minimumFractionDigits: d, maximumFractionDigits: d});
   const ZONAS = {2: 'Muy alcista', 1: 'Alcista', 0: 'Neutral', '-1': 'Bajista', '-2': 'Muy bajista'};
   let o = null, hoja = null, reloj = 0, pedida = '', senti, bal;

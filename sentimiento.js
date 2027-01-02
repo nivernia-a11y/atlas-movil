@@ -30,9 +30,7 @@
     : Number(x).toLocaleString('es-ES', {minimumFractionDigits: d, maximumFractionDigits: d});
   const fs = (x, d = 2) => x === null || x === undefined || !isFinite(x) ? '—' : (x > 0 ? '+' : '') + f(x, d);
   const px = x => x === null || x === undefined || !isFinite(x) ? '—' : f(x, Math.abs(x) >= 1000 ? 1 : Math.abs(x) >= 1 ? 4 : 6);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const leer = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x == null ? d : x; } catch (e) { return d; } };
-  const escribir = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } catch (e) {} };
+  const {leer, escribir, esc, fallo} = global.AtlasUtil;
   const hora = ms => new Date(ms).toLocaleString('es-ES', {timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
   const dia = ms => ms ? new Date(ms).toLocaleDateString('es-ES', {timeZone: 'Europe/Madrid'}) : '—';
   const colorR = v => v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'inherit';
@@ -102,7 +100,7 @@
     document.body.appendChild(d);
     d.querySelector('#seCerrar').onclick = () => d.classList.remove('on');
     d.querySelector('#seAjOk').onclick = guardarAjustes;
-    d.querySelector('#seAjDef').onclick = () => { try { localStorage.removeItem(AJ); } catch (e) {} escribir(AJ, Object.assign({coste_revisado: 1}, AtlasSentiMotor.CFG0)); pintarAjustes(); calcular(); };
+    d.querySelector('#seAjDef').onclick = () => { try { localStorage.removeItem(AJ); } catch (e) { fallo('Sentimiento, ajustes', e); } escribir(AJ, Object.assign({coste_revisado: 1}, AtlasSentiMotor.CFG0)); pintarAjustes(); calcular(); };
     return d;
   }
   function pintarAjustes() { const c = cfg(); CAMPOS.forEach(([k]) => { o.el.querySelector('#seA_' + k).value = String(c[k]).replace('.', ','); }); }
@@ -159,7 +157,7 @@
         plan: p ? {sentido: p.sentido, entrada: p.entrada, stop: p.stop, objetivo1: p.objetivo1, objetivo2: p.objetivo2, stop_regla: p.stop_regla} : null,
         prob: r.probabilidad ? {n: r.probabilidad.zona.n, acierto_pct: r.probabilidad.zona.acierto_pct, etiqueta: r.probabilidad.etiqueta} : null});
       escribir(REG, reg.slice(-500));
-    } catch (e) {}
+    } catch (e) { fallo('Sentimiento, registro', e); }
   }
   // Seguimiento hacia delante: resuelve lo apuntado de esta moneda con las velas ya cargadas y guarda lo cerrado
   function seguir(m) {
@@ -305,7 +303,7 @@
     const est = {abierta: 'abierto', stop: 'stop', objetivo: 'objetivo 2', tiempo: 'por tiempo'};
     let viejo = '';
     try { if (global.AtlasOperar) { const e = AtlasOperar.estadisticas(leer(REG_OP, [])), a = e.todos.sin_diferencial;
-      if (a.n) viejo = `<p class="seDim">Registro anterior de Operar: ${a.n} cerrados, ${f(a.acierto_pct, 0)} % de aciertos, R medio ${fs(a.r_medio)}.</p>`; } } catch (e) {}
+      if (a.n) viejo = `<p class="seDim">Registro anterior de Operar: ${a.n} cerrados, ${f(a.acierto_pct, 0)} % de aciertos, R medio ${fs(a.r_medio)}.</p>`; } } catch (e) { fallo('Sentimiento, registro de Operar', e); }
     return `<h3>Seguimiento hacia delante · ${esc(o.moneda().t)}</h3>
       <table><tr><th>Cerrados</th><th>N</th><th>Aciertos</th><th>R medio</th></tr>${g('Todos', s.todos)}${g('Muy alcista / Muy bajista', s.fuertes)}</table>
       <p class="seDim">Pendientes ${s.pendientes}. Cada lectura que abres aquí se guarda con su plan y se sigue ${cfg().horizonte} velas con las que vienen después (objetivo 2 gana, stop pierde, si no, cierre por tiempo). Aparte del historial: solo cuenta desde que se apuntó.</p>

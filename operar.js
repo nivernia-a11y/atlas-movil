@@ -574,9 +574,7 @@
   const MONEDAS = ['BTC', 'ADA', 'LINK', 'XRP', 'SOL'], LARGAS = ['BTC', 'ADA'];
   const REG = 'atlasOperarReg', AJ = 'atlasOperarCfg', SEL = 'atlasOperarSel', POS = 'atlasOperarPos';
   const VELAS = 5000;  // historia para la probabilidad de acierto (5 peticiones de 1.000)
-  const leer = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x == null ? d : x; } catch { return d; } };
-  const escribir = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } catch {} };
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const {leer, escribir, esc} = global.AtlasUtil;
   const n2 = (v, d = 2) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('es-ES', {minimumFractionDigits: d, maximumFractionDigits: d});
   const px = v => v == null ? '—' : n2(v, Math.abs(v) >= 1000 ? 2 : Math.abs(v) >= 1 ? 4 : 6);
   const pct = (v, d = 2) => v == null || !isFinite(v) ? '—' : n2(v, d) + ' %';

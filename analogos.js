@@ -29,8 +29,7 @@
   const ts = iso => Math.floor(Date.parse(iso + 'T00:00:00Z') / 1000);
   const fecha = iso => iso ? iso.split('-').reverse().join('-') : '—';
   const iso = ms => new Date(ms).toISOString().slice(0, 10);
-  const leer = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
-  const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const {leer, escribir: guardar, fallo} = global.AtlasUtil;
 
   /* ---------- datos ---------- */
   // Velas diarias cerradas de BTC. Se guarda copia y solo se piden los días nuevos (1.000 por petición).
@@ -128,7 +127,7 @@
 
   function dibujar(d) {
     const LW = global.LightweightCharts, box = $('anMG');
-    if (chart) { try { chart.remove(); } catch (e) {} }
+    if (chart) { try { chart.remove(); } catch (e) { fallo('Análogos', e); } }
     chart = LW.createChart(box, { autoSize: true,
       layout: { background: { type: 'solid', color: '#05080d' }, textColor: '#7d8fa3', fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: '#0e1823' }, horzLines: { color: '#0e1823' } },
@@ -247,8 +246,8 @@
 
   function abrir(si) {
     $('anM').classList.toggle('on', si);
-    if (si) { cargar(false); try { history.pushState({ an: 1 }, ''); } catch (e) {} }
-    else if (chart) { try { chart.remove(); } catch (e) {} chart = null; }
+    if (si) { cargar(false); try { history.pushState({ an: 1 }, ''); } catch (e) { fallo('Análogos', e); } }
+    else if (chart) { try { chart.remove(); } catch (e) { fallo('Análogos', e); } chart = null; }
   }
 
   global.AtlasAnalogosMovil = {
