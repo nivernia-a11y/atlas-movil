@@ -152,7 +152,7 @@ body.foco #zona{margin-top:0}
 </style>
 <link rel="stylesheet" href="bento.css?v=5">
 <link rel="stylesheet" href="coche.css?v=1">
-<link rel="stylesheet" href="tema.css?v=1">
+<link rel="stylesheet" href="tema.css?v=2">
 </head>
 <body>
 <div id="app">
@@ -929,7 +929,7 @@ $('instalar').addEventListener('click', async () => {
 $('hojaOk').addEventListener('click', () => $('hoja').classList.remove('on'));
 $('hoja').addEventListener('click', e => { if (e.target.id === 'hoja') $('hoja').classList.remove('on'); });
 // Versión de la app: debe coincidir con CACHE de sw.js. Si el servidor tiene otra, se recarga sola
-const APP_V = 'atlas-movil-v35';
+const APP_V = 'atlas-movil-v36';
 $('ajVer').textContent = 'Versión de la app: ' + APP_V.replace('atlas-movil-', '') + ' (se actualiza sola al volver a la app)';
 const hayHojaAbierta = () => !!document.querySelector('.hojaP.on, #hoja.on');
 async function buscarVersion() {
