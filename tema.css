@@ -1,0 +1,65 @@
+/* Atlas móvil · ASPECTO (como la 2.12.0 del PC): modo noche/día, color de acción y modo ligero.
+   tema.js (el mismo fichero que en el PC) pone en <html> data-modo="noche"|"dia", --t-acento y t-sin-desenfoque.
+   Va la última hoja. Noche = el aspecto de siempre; el cian y los azules de los botones pasan a ser el color de acción.
+   Los colores de DATOS (velas, pools, patrones, alertas) no cambian de significado. */
+
+:root {
+  --t-acento:#4aa8ff;
+  --t-acento-claro:color-mix(in srgb, var(--t-acento) 45%, #fff);
+  --t-acento-oscuro:color-mix(in srgb, var(--t-acento) 62%, #000);
+}
+
+/* ==================== DÍA ==================== */
+:root[data-modo="dia"] {
+  color-scheme:light;
+  --t-acento-claro:color-mix(in srgb, var(--t-acento) 70%, #000);
+  --bg:#eef1f6; --panel:rgba(255,255,255,.78); --line:rgba(15,23,42,.14); --ink:#0f172a; --dim:#475569;
+  --up:#0a8f5a; --down:#c8233e; --orange:#a16207; --cyan:var(--t-acento-claro);
+  --tecla:transparent; --hueco:rgba(15,23,42,.06); --borde:rgba(15,23,42,.2); --suave:#334155;
+  --sombra:0 8px 20px rgba(30,41,59,.12); --bien:#0a7a4a; --mal:#b3261e; --ojo:#8a5a00;
+  --rosa:linear-gradient(165deg,rgba(255,255,255,.95),rgba(255,255,255,.7));
+  --vidrio:linear-gradient(165deg,rgba(255,255,255,.92),rgba(255,255,255,.66));
+}
+:root[data-modo="dia"], :root[data-modo="dia"] body { background:#eef1f6; color:var(--ink); }
+:root[data-modo="dia"] body::before, :root[data-modo="dia"] #bento { background:
+  radial-gradient(ellipse 70% 20% at 0% 7%, rgba(255,120,100,.30), transparent 100%),
+  radial-gradient(ellipse 70% 20% at 100% 7%, rgba(99,170,242,.34), transparent 100%),
+  radial-gradient(ellipse 70% 20% at 0% 68%, rgba(255,90,120,.16), transparent 100%),
+  radial-gradient(ellipse 70% 20% at 100% 68%, rgba(120,190,245,.24), transparent 100%),
+  linear-gradient(#f6f3f8, #eef1f6 45%, #e9eef5); }
+:root[data-modo="dia"] #zona { background:rgba(255,255,255,.82); }
+:root[data-modo="dia"] #app .precio { background:rgba(255,255,255,.7); }
+:root[data-modo="dia"] .brand { text-shadow:none; }
+:root[data-modo="dia"] .chip, :root[data-modo="dia"] #portada button, :root[data-modo="dia"] #app .chip,
+:root[data-modo="dia"] #app #portada button, :root[data-modo="dia"] .bMon .chip {
+  background:var(--rosa); color:var(--ink); border-color:var(--borde); box-shadow:0 1px 3px rgba(15,23,42,.1); }
+:root[data-modo="dia"] .chip[aria-pressed=true], :root[data-modo="dia"] #app .chip[aria-pressed=true] {
+  background:color-mix(in srgb, var(--t-acento) 24%, #fff) !important; color:var(--ink) !important;
+  border-color:var(--t-acento-claro) !important; box-shadow:inset 0 0 0 1px var(--t-acento-claro) !important; }
+:root[data-modo="dia"] #hoja > div, :root[data-modo="dia"] .hojaP > div, :root[data-modo="dia"] .coMenu {
+  background:#fff; border-color:var(--line); color:var(--ink); }
+:root[data-modo="dia"] #seHoja { background:#f4f6fa !important; }
+:root[data-modo="dia"] #seHoja .seKv > div { background:#fff; border-color:var(--line); }
+:root[data-modo="dia"] .bHero, :root[data-modo="dia"] .bCas { background:var(--vidrio); border-color:var(--borde); border-top-color:#fff; box-shadow:var(--sombra); }
+:root[data-modo="dia"] .bCas::after { border-color:var(--dim); }
+:root[data-modo="dia"] .bIco { background:color-mix(in srgb, var(--t-acento) 18%, #fff); border-color:var(--borde); box-shadow:none; }
+:root[data-modo="dia"] .bIco svg { stroke:var(--t-acento-claro); }
+:root[data-modo="dia"] .bTecla { background:var(--t-acento-claro); color:#fff; border-color:transparent; box-shadow:var(--sombra); }
+:root[data-modo="dia"] .bBar { background:var(--hueco); border-color:var(--borde); }
+:root[data-modo="dia"] input, :root[data-modo="dia"] select, :root[data-modo="dia"] textarea { background:#fff; color:var(--ink); border-color:var(--borde); }
+
+/* ==================== modo ligero (coche o móvil justo): fondo liso, sin sombras ni brillos ==================== */
+:root.t-sin-desenfoque body::before, :root.t-sin-desenfoque #bento { background:var(--bg) !important; }
+:root.t-sin-desenfoque *, :root.t-sin-desenfoque *::before { box-shadow:none !important; text-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+
+/* ==================== controles de Aspecto (hoja de Ajustes) ==================== */
+.tAspecto { display:grid; gap:10px; margin:0 0 14px; }
+.tFila { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.tLbl { width:100%; font-size:13px; color:var(--dim); }
+.tBtn { min-height:40px; padding:0 14px; border-radius:999px; border:1px solid var(--borde); background:var(--rosa); color:var(--ink); font:600 14px inherit; cursor:pointer; }
+.tBtn[aria-pressed="true"] { border-color:var(--t-acento-claro); box-shadow:inset 0 0 0 1px var(--t-acento-claro); }
+.tBtn[aria-pressed="true"]::before { content:"✓ "; }
+.tMuestra { width:38px; height:38px; border-radius:50%; border:2px solid var(--borde); cursor:pointer; padding:0; }
+.tMuestra[aria-pressed="true"] { outline:3px solid var(--ink); outline-offset:2px; }
+.tBtn:focus-visible, .tMuestra:focus-visible { outline:3px solid var(--t-acento-claro); outline-offset:2px; }
+.coche .tBtn { min-height:48px; font-size:16px; } .coche .tMuestra { width:48px; height:48px; }
