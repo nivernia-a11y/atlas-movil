@@ -114,7 +114,7 @@ header img{width:30px;height:30px;border-radius:50%;box-shadow:0 0 10px color-mi
 #alEnviar{border-color:var(--cyan);color:var(--cyan)}
 #listaBtn,#sentBtn,#inicioBtn{min-height:32px;font-size:13px;padding:0 10px}
 #sentBtn{color:#a99bff;border-color:#a99bff}
-@media (max-width:520px){#listaBtn .lbl,#sentBtn .lbl,#inicioBtn .lbl{display:none}}
+@media (max-width:520px){#listaBtn .lbl,#sentBtn .lbl,#inicioBtn .lbl,#aspectoBtn .lbl{display:none}}
 .barra .chip[data-k=perfil][aria-pressed=true]{color:#c9a0ff;border-color:#c9a0ff;box-shadow:none}
 .barra .chip[data-k=vd][aria-pressed=true]{color:#4fb3ff;border-color:#4fb3ff;box-shadow:none}
 #compararBtn[aria-pressed=true],#pantallaBtn[aria-pressed=true]{color:#ffd166;border-color:#ffd166}
@@ -160,6 +160,7 @@ body.foco #zona{margin-top:0}
     <img src="icon-180.png" alt="">
     <div class="brand">ATLAS TERMINAL<small>by José AR</small></div>
     <div id="estado" role="status"><i></i><span>Conectando…</span></div>
+    <button class="chip" id="aspectoBtn" aria-label="Aspecto: colores y modo día o noche"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="14.5" cy="7" r="1.2"/></svg><span class="lbl"> Aspecto</span></button>
     <button class="chip" id="inicioBtn" aria-label="Portada"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span class="lbl"> Portada</span></button>
     <button class="chip" id="sentBtn" aria-label="Sentimiento técnico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span class="lbl"> Sentimiento</span></button>
     <button class="chip" id="listaBtn" aria-label="Lista de monedas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lbl"> Lista</span></button>
@@ -199,7 +200,7 @@ body.foco #zona{margin-top:0}
     <button class="chip" data-k="perfil">Perfil vol.</button>
     <button class="chip" data-k="vd" title="Velas con delta">Velas Δ</button>
     <button class="chip" id="compararBtn" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg> Comparar</button>
-    <button class="chip" id="ajustesBtn" aria-label="Ajustes de indicadores"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <button class="chip" id="ajustesBtn" aria-label="Ajustes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg> Ajustes</button>
     <button class="chip" id="analogosBtn" title="Tramos del pasado parecidos a los 30 últimos días de BTC. No predice la dirección"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8M15 6h5v5"/></svg> Análogos</button>
     <button class="chip" id="alertaBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/></svg> Alerta</button>
     <button class="chip herr" id="lineaBtn" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg> Línea</button>
@@ -301,6 +302,7 @@ body.foco #zona{margin-top:0}
     <label style="flex-direction:row;align-items:center;gap:6px"><input id="ajVdC" type="checkbox" style="width:auto"> Compras (▲)</label>
     <label style="flex-direction:row;align-items:center;gap:6px"><input id="ajVdV" type="checkbox" style="width:auto"> Ventas (▼)</label>
   </div>
+  <p class="alP" id="ajVer" style="font-size:12px"></p>
   <p class="alP" id="ajMsg" style="font-size:12px">Solo cambia lo que ves en este móvil. Las alertas de RSI de Atlas usan siempre RSI 14.</p>
   <div class="alF">
     <button class="chip" id="ajGuardar">Guardar</button>
@@ -926,7 +928,21 @@ $('instalar').addEventListener('click', async () => {
 });
 $('hojaOk').addEventListener('click', () => $('hoja').classList.remove('on'));
 $('hoja').addEventListener('click', e => { if (e.target.id === 'hoja') $('hoja').classList.remove('on'); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Versión de la app: debe coincidir con CACHE de sw.js. Si el servidor tiene otra, se recarga sola
+const APP_V = 'atlas-movil-v35';
+$('ajVer').textContent = 'Versión de la app: ' + APP_V.replace('atlas-movil-', '') + ' (se actualiza sola al volver a la app)';
+const hayHojaAbierta = () => !!document.querySelector('.hojaP.on, #hoja.on');
+async function buscarVersion() {
+  try {
+    const t = await (await fetch('sw.js', {cache: 'no-store'})).text();
+    const v = (t.match(/atlas-movil-v\d+/) || [])[0];
+    // Solo recarga si hay versión nueva y no hay una hoja abierta (no perder lo que se está escribiendo)
+    if (v && v !== APP_V && !hayHojaAbierta()) location.reload();
+  } catch { /* sin red: se queda con lo que tiene */ }
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') buscarVersion(); });
+setInterval(buscarVersion, 30 * 60 * 1000);
 
 // --- Botones ---
 $('monedas').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || b.dataset.s === st.s) return;
@@ -1323,6 +1339,7 @@ marcas = (() => {
   const rellenarVd = c => { for (const id in VDC) $(id).value = String(c[VDC[id]]).replace('.', ',');
     $('ajVdX').checked = !!c.ver_cajas; $('ajVdC').checked = !!c.compras; $('ajVdV').checked = !!c.ventas; };
   const rellenar = (c, vd) => { for (const id in CAMPOS) $(id).value = String(c[CAMPOS[id]]).replace('.', ','); rellenarVd(vd || st.vdCfg); };
+  $('aspectoBtn').addEventListener('click', () => { $('ajustesBtn').click(); $('ajHojaT').scrollIntoView({block: 'start'}); });
   $('ajustesBtn').addEventListener('click', () => { rellenar(st.cfg, st.vdCfg); $('ajMsg').style.color = ''; $('ajHoja').classList.add('on'); });
   $('ajDefecto').addEventListener('click', () => rellenar(CFG0, VD0));
   $('ajGuardar').addEventListener('click', () => {
